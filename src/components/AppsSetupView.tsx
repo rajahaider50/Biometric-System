@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Check, Copy, Globe, Laptop, Server, Smartphone, Terminal } from 'lucide-react';
+import suitePreviewImg from '../assets/images/android_desktop_suite_1797605703377.jpg';
 
 export function AppsSetupView() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [repoUrl, setRepoUrl] = useState('https://github.com/YOUR_USERNAME/YOUR_REPO.git');
 
   function copyCmd(id: string, text: string) {
     navigator.clipboard?.writeText(text);
@@ -10,44 +12,54 @@ export function AppsSetupView() {
     window.setTimeout(() => setCopiedId(null), 1800);
   }
 
-  const termuxCommand = `pkg update -y && pkg install -y git nodejs-lts && git clone https://github.com/YOUR_USER/YOUR_REPO.git biovault && cd biovault && bash scripts/termux-setup.sh`;
+  const cleanRepo = repoUrl.trim() || 'https://github.com/YOUR_USERNAME/YOUR_REPO.git';
+  const termuxOneLine = `pkg update -y && pkg install -y git nodejs-lts iproute2 && ( [ -d biovault/.git ] && git -C biovault pull || git clone ${cleanRepo} biovault ) && cd biovault && bash scripts/termux-setup.sh`;
+  const termuxRestartOnly = `cd ~/biovault && bash scripts/termux-setup.sh`;
   const webHostCommand = `bash scripts/host-website.sh`;
-  const desktopBuildCommand = `cd desktop-app && npm install && npm run dist:win`;
-  const serverExeCommand = `cd desktop-server && npm install && npm run build:exe`;
+  const desktopBuildCommand = `node desktop-app/build-desktop.mjs`;
+  const serverExeCommand = `node desktop-server/build-server.mjs`;
   const androidBuildCommand = `cd android-app && ./gradlew assembleDebug`;
 
   const blocks = [
     {
       id: 'termux',
       icon: Terminal,
-      title: '1. Termux Local Android Server (1-Command Setup + PASS/FAIL Report)',
-      desc: 'Runs Node.js + Express + WebSocket Vault directly inside Android Termux. Tracks every installation command as [PASS] or [FAIL] and prints your live LAN server URL (e.g. http://192.168.x.x:3000) to paste into App Server Settings.',
-      cmd: termuxCommand,
+      title: '1. Termux Single-Command Installer (Clone + Install + Run + LAN Link)',
+      desc: 'Copy and paste this single command into Termux on your Android phone. It updates packages, clones (or pulls) your GitHub repo, runs PASS/FAIL diagnostics, starts the server, and prints your Wi-Fi LAN link (http://192.168.x.x:3000).',
+      cmd: termuxOneLine,
       outputPath: 'scripts/termux-setup.sh',
+    },
+    {
+      id: 'termux-restart',
+      icon: Terminal,
+      title: '1B. Termux Quick Restart Command (Next Time)',
+      desc: 'Once cloned, use this short command whenever you reopen Termux to start the server again.',
+      cmd: termuxRestartOnly,
+      outputPath: 'Termux local port 3000',
     },
     {
       id: 'android',
       icon: Smartphone,
       title: '2. Native Android App (Kotlin + Jetpack Compose + CameraX + ML Kit)',
-      desc: 'Complete Android Studio / Gradle source in /android-app with Face Liveness, 0.00 Finger Distance Meter, Urdu/English TTS, Remote PC Scanner, and editable Server URL screen. Push to GitHub to auto-generate the .apk via GitHub Actions.',
+      desc: 'Push your code to GitHub and open Actions -> Build BioVault Android APK & Windows EXE Installers -> download BioVault-Android-APK.',
       cmd: androidBuildCommand,
-      outputPath: 'android-app/app/build/outputs/apk/debug/app-debug.apk',
+      outputPath: 'BioVault-Android-APK (.apk)',
     },
     {
       id: 'desktop',
       icon: Laptop,
       title: '3. Windows Desktop Software (.exe Real NSIS Installer)',
-      desc: 'Electron + TypeScript Windows desktop installer in /desktop-app with 5-finger webcam hand scanning, Mobile Remote pairing, and custom Server URL configuration.',
+      desc: 'Self-contained Electron Windows setup with bundled web UI, 5-finger webcam scanner, and Mobile Remote Unlock. Download BioVault-Desktop-Setup.exe from GitHub Actions.',
       cmd: desktopBuildCommand,
-      outputPath: 'desktop-app/release/BioVault-Desktop-Setup.exe',
+      outputPath: 'BioVault-Desktop-Setup.exe',
     },
     {
       id: 'server-exe',
       icon: Server,
       title: '4. Windows Local Server Runner (.exe Setup)',
-      desc: 'Standalone Windows server launcher in /desktop-server that checks dependencies, boots the BioVault API + WebSocket server, and prints LAN connection links.',
+      desc: 'Self-contained Windows server executable that requires zero external Node.js installation on Windows. Bundles Express + WebSocket + Web UI and displays active LAN URLs.',
       cmd: serverExeCommand,
-      outputPath: 'desktop-server/release/BioVault-Local-Server-Setup.exe',
+      outputPath: 'BioVault-Local-Server-Setup.exe',
     },
     {
       id: 'website',
@@ -62,20 +74,52 @@ export function AppsSetupView() {
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 items-center">
-        <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-[#0B2E3A]">Multi-Platform Suite & Server Commands</h2>
+        <div className="space-y-3">
+          <h2 className="text-2xl font-bold text-[#0B2E3A]">Multi-Platform Suite & Step-by-Step Setup</h2>
           <p className="text-sm text-[#5B7280] leading-relaxed">
-            Every product shares one unified backend protocol. Use Termux for instant local Android hosting, Railway/Render for cloud persistence, Vercel for the Chrome website, and GitHub Actions (`.github/workflows/build-artifacts.yml`) to compile the signed Android `.apk` and Windows `.exe` installers.
+            Enter your GitHub repository URL below to generate your exact ready-to-paste Termux single command. All platforms connect to one backend link configurable inside Server Settings.
           </p>
+          <div className="space-y-1.5 pt-1">
+            <label htmlFor="github-repo-input" className="block text-xs font-semibold text-[#0B2E3A]">
+              Your GitHub Repository URL (Auto-updates Termux Command)
+            </label>
+            <input
+              id="github-repo-input"
+              type="url"
+              value={repoUrl}
+              onChange={(e) => setRepoUrl(e.target.value)}
+              placeholder="https://github.com/username/biovault.git"
+              className="w-full h-11 px-3.5 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-xs font-mono-num"
+            />
+          </div>
         </div>
         <div className="rounded-xl overflow-hidden border border-[#E2E9ED] aspect-[16/9]">
           <img
-            src="/src/assets/images/android_desktop_suite_1797605703377.jpg"
+            src={suitePreviewImg}
             alt="BioVault multi-platform desktop and mobile setup"
             className="w-full h-full object-cover"
             referrerPolicy="no-referrer"
           />
         </div>
+      </div>
+
+      {/* Step-by-Step Guide Card */}
+      <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 space-y-3">
+        <h3 className="text-base font-bold text-[#0B2E3A]">Step-by-Step Launch Checklist</h3>
+        <ol className="list-decimal list-inside space-y-2 text-xs sm:text-sm text-[#5B7280]">
+          <li>
+            <span className="font-semibold text-[#0B2E3A]">Push to GitHub:</span> Upload this full project folder to your GitHub repository (`main` branch).
+          </li>
+          <li>
+            <span className="font-semibold text-[#0B2E3A]">Download APK & EXE:</span> Open GitHub &gt; <span className="font-semibold text-[#0B2E3A]">Actions</span> tab &gt; wait for green check &gt; download <span className="font-mono-num text-[#0E5A6E]">BioVault-Android-APK</span> and <span className="font-mono-num text-[#0E5A6E]">BioVault-Windows-Installers</span>.
+          </li>
+          <li>
+            <span className="font-semibold text-[#0B2E3A]">Start Local Server in Termux (or Windows Server .exe):</span> Paste Command #1 below into Termux. Copy the printed <span className="font-mono-num text-[#0E5A6E]">http://192.168.x.x:3000</span> link.
+          </li>
+          <li>
+            <span className="font-semibold text-[#0B2E3A]">Connect App:</span> Open the Android App or Windows Desktop App &gt; <span className="font-semibold text-[#0B2E3A]">Server Settings</span> &gt; paste that link and click Save &amp; Test.
+          </li>
+        </ol>
       </div>
 
       <div className="space-y-4">

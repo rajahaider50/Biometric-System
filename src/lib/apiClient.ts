@@ -25,14 +25,23 @@ export function saveServerBaseUrl(url: string): string {
   return cleaned;
 }
 
+function getDefaultDesktopBase(): string {
+  if (typeof window !== 'undefined' && window.location.protocol === 'file:') {
+    return 'http://localhost:3000';
+  }
+  return '';
+}
+
 export function buildApiUrl(path: string, overrideBase?: string): string {
-  const base = overrideBase !== undefined ? overrideBase.trim().replace(/\/+$/, '') : getSavedServerBaseUrl();
+  const raw = overrideBase !== undefined ? overrideBase.trim().replace(/\/+$/, '') : getSavedServerBaseUrl();
+  const base = raw || getDefaultDesktopBase();
   if (!base) return path;
   return `${base}${path}`;
 }
 
 export function buildWsUrl(overrideBase?: string): string {
-  const base = overrideBase !== undefined ? overrideBase.trim().replace(/\/+$/, '') : getSavedServerBaseUrl();
+  const raw = overrideBase !== undefined ? overrideBase.trim().replace(/\/+$/, '') : getSavedServerBaseUrl();
+  const base = raw || getDefaultDesktopBase();
   if (!base) {
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${proto}//${window.location.host}/ws`;

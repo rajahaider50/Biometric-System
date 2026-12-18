@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { CheckCircle2, Laptop, RefreshCw, Smartphone, Wifi } from 'lucide-react';
 import { apiClient, buildWsUrl } from '../lib/apiClient.ts';
 import type { BiometricModality, SafeUser } from '../server/vaultStore.ts';
+import remotePairImg from '../assets/images/remote_pair_illustration_1797605702419.jpg';
 import type { Lang, Translations } from '../i18n.ts';
 import { FaceScanner } from './FaceScanner.tsx';
 import { FingerScanner } from './FingerScanner.tsx';
@@ -157,7 +158,7 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
 
         <div className="rounded-xl overflow-hidden border border-[#E2E9ED] bg-[#F5F8FA] aspect-[4/3]">
           <img
-            src="/src/assets/images/remote_pair_illustration_1797605702419.jpg"
+            src={remotePairImg}
             alt="Wireless pairing between desktop computer and smartphone biometric scanner"
             className="w-full h-full object-cover"
             referrerPolicy="no-referrer"

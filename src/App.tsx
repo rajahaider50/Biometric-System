@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { translations, type Lang } from './i18n.ts';
 import { apiClient, getSavedServerBaseUrl } from './lib/apiClient.ts';
+import heroScannerImg from './assets/images/biometric_shield_hero_1797605703249.jpg';
 import type { SafeUser } from './server/vaultStore.ts';
 import { SignUpFlow } from './components/SignUpFlow.tsx';
 import { LoginFlow } from './components/LoginFlow.tsx';
@@ -232,7 +233,7 @@ export default function App() {
 
               <div className="rounded-2xl overflow-hidden border border-[#E2E9ED] bg-white">
                 <img
-                  src="/src/assets/images/biometric_shield_hero_1797605703249.jpg"
+                  src={heroScannerImg}
                   alt="Precision biometric optical scanner hardware"
                   className="w-full h-full object-cover min-h-[280px]"
                   referrerPolicy="no-referrer"

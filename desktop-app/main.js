@@ -35,11 +35,11 @@ function createWindow() {
     },
   });
 
-  const cfg = readConfig();
-  const distIndex = path.resolve(__dirname, '..', 'dist', 'index.html');
-  if (fs.existsSync(distIndex)) {
-    win.loadFile(distIndex);
+  const bundledIndex = path.join(__dirname, 'dist', 'index.html');
+  if (fs.existsSync(bundledIndex)) {
+    win.loadFile(bundledIndex);
   } else {
+    const cfg = readConfig();
     win.loadURL(cfg.serverUrl || 'http://localhost:3000');
   }
 }

@@ -2,38 +2,51 @@
   "name": "biovault-local-server",
   "version": "1.0.0",
   "description": "BioVault Windows Local Server Setup & Runner (.exe)",
+  "author": "BioVault Team",
+  "license": "Apache-2.0",
   "main": "launcher.js",
   "scripts": {
+    "prepare:server": "node build-server.mjs",
     "start": "electron .",
-    "build:exe": "electron-builder --win nsis"
+    "build:exe": "node build-server.mjs && electron-builder --win nsis --x64 --publish never"
   },
   "build": {
     "appId": "com.biovault.localserver",
     "productName": "BioVault Local Server",
+    "npmRebuild": false,
+    "files": [
+      "launcher.js"
+    ],
+    "extraResources": [
+      {
+        "from": "server-bundle.cjs",
+        "to": "server-bundle.cjs"
+      },
+      {
+        "from": "dist",
+        "to": "dist"
+      }
+    ],
     "directories": {
       "output": "release"
     },
-    "extraResources": [
-      {
-        "from": "../server.ts",
-        "to": "server.ts"
-      },
-      {
-        "from": "../src",
-        "to": "src"
-      },
-      {
-        "from": "../package.json",
-        "to": "package.json"
-      }
-    ],
     "win": {
+      "signAndEditExecutable": false,
       "target": [
         {
           "target": "nsis",
           "arch": ["x64"]
         }
       ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "BioVault-Local-Server-Setup.exe"
     }
   },
   "devDependencies": {

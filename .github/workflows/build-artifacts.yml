@@ -35,6 +35,9 @@ jobs:
 
   build-windows-exe:
     runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      ELECTRON_BUILDER_CACHE: "${{ runner.temp }}/electron-builder-cache"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -44,22 +47,22 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Build Web Bundle
-        run: |
-          npm install
-          npm run build
+      - name: Install Root Dependencies
+        run: npm install --no-audit --no-fund
 
       - name: Build Windows Desktop Client Installer (.exe)
         working-directory: desktop-app
         run: |
-          npm install
+          npm install --no-audit --no-fund
           npm run dist:win
+          Get-ChildItem release\*.exe
 
       - name: Build Windows Local Server Setup (.exe)
         working-directory: desktop-server
         run: |
-          npm install
+          npm install --no-audit --no-fund
           npm run build:exe
+          Get-ChildItem release\*.exe
 
       - name: Upload Windows .exe Installers
         uses: actions/upload-artifact@v4

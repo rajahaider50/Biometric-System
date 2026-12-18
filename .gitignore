@@ -1,8 +1,14 @@
 node_modules/
 build/
 dist/
+release/
+server-bundle.cjs
+data/
+android-app/.gradle/
+android-app/app/build/
 coverage/
 .DS_Store
 *.log
 .env*
 !.env.example
+

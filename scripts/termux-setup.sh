@@ -34,7 +34,7 @@ echo "============================================================"
 # Step 1: Verify Termux / Linux Node.js runtime
 if command -v pkg >/dev/null 2>&1; then
   run_step "Update Termux package index" "pkg update -y" || true
-  run_step "Ensure Node.js LTS & Git are installed" "pkg install -y nodejs-lts git iproute2" || true
+  run_step "Ensure Node.js LTS, Git & iproute2 are installed" "pkg install -y nodejs-lts git iproute2" || true
 else
   run_step "Verify Node.js installation" "command -v node >/dev/null 2>&1" || true
 fi
@@ -42,7 +42,7 @@ fi
 run_step "Check Node.js version (>=18 required)" "node -e 'process.exit(Number(process.versions.node.split(\".\")[0]) >= 18 ? 0 : 1)'" || true
 run_step "Check npm availability" "command -v npm >/dev/null 2>&1" || true
 
-# Step 2: Install project dependencies
+# Step 2: Install project dependencies cleanly
 run_step "Install Node dependencies" "npm install --no-audit --no-fund" || true
 
 # Step 3: Initialize .env if absent
@@ -61,8 +61,8 @@ LAN_IP=""
 if command -v ip >/dev/null 2>&1; then
   LAN_IP=$(ip -4 addr show 2>/dev/null | awk '/inet / && $2 !~ /^127\./ {split($2,a,"/"); print a[1]; exit}')
 fi
-if [ -z "$LAN_IP" ] && command -v hostname >/dev/null 2>&1; then
-  LAN_IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+if [ -z "$LAN_IP" ] && command -v ifconfig >/dev/null 2>&1; then
+  LAN_IP=$(ifconfig 2>/dev/null | awk '/inet / && $2 != "127.0.0.1" {print $2; exit}')
 fi
 [ -z "$LAN_IP" ] && LAN_IP="127.0.0.1"
 
@@ -92,4 +92,8 @@ echo ""
 echo "Keep Termux open to keep the server running. Starting server now..."
 echo ""
 
-NODE_ENV=production PORT=3000 npx tsx server.ts
+if [ -x "./node_modules/.bin/tsx" ]; then
+  NODE_ENV=production PORT=3000 ./node_modules/.bin/tsx server.ts
+else
+  NODE_ENV=production PORT=3000 node server.ts
+fi

@@ -400,7 +400,9 @@ async function startServer(): Promise<void> {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
+    const distDir = process.env.BIOVAULT_DIST_DIR
+      ? path.resolve(process.env.BIOVAULT_DIST_DIR)
+      : path.resolve(process.cwd(), 'dist');
     if (fs.existsSync(distDir)) {
       app.use(express.static(distDir));
       app.get('/{*splat}', (_req, res) => {
