@@ -4,7 +4,7 @@ import suitePreviewImg from '../assets/images/android_desktop_suite_179760570337
 
 export function AppsSetupView() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [repoUrl, setRepoUrl] = useState('https://github.com/YOUR_USERNAME/YOUR_REPO.git');
+  const [repoUrl, setRepoUrl] = useState('https://github.com/rajahaider50/Biometric-System.git');
 
   function copyCmd(id: string, text: string) {
     navigator.clipboard?.writeText(text);

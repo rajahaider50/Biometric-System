@@ -37,7 +37,6 @@ jobs:
     runs-on: windows-latest
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      ELECTRON_BUILDER_CACHE: "${{ runner.temp }}/electron-builder-cache"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
