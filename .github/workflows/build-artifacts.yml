@@ -47,20 +47,36 @@ jobs:
           node-version: '22'
 
       - name: Install Root Dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund
 
-      - name: Build Windows Desktop Client Installer (.exe)
+      - name: Build & Smoke-Test Windows Desktop + Embedded Server
         working-directory: desktop-app
         run: |
-          npm install --no-audit --no-fund
-          npm run dist:win
+          npm install --legacy-peer-deps --no-audit --no-fund
+          npm run prepare:dist
+          $env:NODE_ENV = "production"
+          $env:PORT = "3099"
+          $env:BIOVAULT_DIST_DIR = (Resolve-Path "web-dist").Path
+          $env:VAULT_FILE_PATH = "$env:TEMP\bv-ci-smoke.json"
+          $proc = Start-Process -FilePath "node" -ArgumentList "server-bundle.cjs" -PassThru -NoNewWindow
+          Start-Sleep -Seconds 2
+          try {
+            $health = Invoke-RestMethod -Uri "http://127.0.0.1:3099/api/health" -Method Get
+            if (-not $health.ok) { throw "Health endpoint returned ok=false" }
+            Write-Host "Windows Embedded Server Smoke Test PASSED: $($health.service)"
+          } finally {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          }
+          npx electron-builder --win nsis --x64 --publish never
+          if (!(Test-Path "release\BioVault-Desktop-Setup.exe")) { throw "Missing BioVault-Desktop-Setup.exe" }
           Get-ChildItem release\*.exe
 
-      - name: Build Windows Local Server Setup (.exe)
+      - name: Build Standalone Windows Local Server Setup (.exe)
         working-directory: desktop-server
         run: |
-          npm install --no-audit --no-fund
+          npm install --legacy-peer-deps --no-audit --no-fund
           npm run build:exe
+          if (!(Test-Path "release\BioVault-Local-Server-Setup.exe")) { throw "Missing BioVault-Local-Server-Setup.exe" }
           Get-ChildItem release\*.exe
 
       - name: Upload Windows .exe Installers

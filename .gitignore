@@ -1,6 +1,7 @@
 node_modules/
 build/
 dist/
+web-dist/
 release/
 server-bundle.cjs
 data/

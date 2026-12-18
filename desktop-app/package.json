@@ -1,7 +1,7 @@
 {
   "name": "biovault-desktop",
   "version": "1.0.0",
-  "description": "BioVault Windows Desktop Client with 5-Finger Hand Scan and Remote Mobile Unlock",
+  "description": "Biometric System Windows Desktop App with Auto-Starting Local Server",
   "author": "BioVault Team",
   "license": "Apache-2.0",
   "main": "main.js",
@@ -12,12 +12,22 @@
   },
   "build": {
     "appId": "com.biovault.desktop",
-    "productName": "BioVault Desktop",
+    "productName": "BioVault Biometric System",
     "npmRebuild": false,
     "files": [
       "main.js",
       "preload.js",
       "dist/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "server-bundle.cjs",
+        "to": "server-bundle.cjs"
+      },
+      {
+        "from": "web-dist",
+        "to": "web-dist"
+      }
     ],
     "directories": {
       "output": "release"
@@ -37,7 +47,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "deleteAppDataOnUninstall": true,
+      "deleteAppDataOnUninstall": false,
       "artifactName": "BioVault-Desktop-Setup.exe"
     }
   },

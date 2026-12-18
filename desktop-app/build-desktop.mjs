@@ -6,20 +6,49 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const outDist = path.join(__dirname, 'dist');
+const outWebDist = path.join(__dirname, 'web-dist');
+const outServerBundle = path.join(__dirname, 'server-bundle.cjs');
 const viteBin = path.join(rootDir, 'node_modules', 'vite', 'bin', 'vite.js');
+const esbuildBin = path.join(rootDir, 'node_modules', 'esbuild', 'bin', 'esbuild');
 
-if (!fs.existsSync(viteBin)) {
-  throw new Error(`Missing vite binary at ${viteBin}. Run npm install in repo root first.`);
+if (!fs.existsSync(viteBin) || !fs.existsSync(esbuildBin)) {
+  throw new Error('Missing vite or esbuild in root node_modules. Run npm install in repo root first.');
 }
 
-if (fs.existsSync(outDist)) {
-  fs.rmSync(outDist, { recursive: true, force: true });
+for (const dir of [outDist, outWebDist]) {
+  if (fs.existsSync(dir)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
-console.log('Building Vite bundle with relative paths for Electron desktop...');
+console.log('1. Building Electron UI bundle (relative paths)...');
 execFileSync(process.execPath, [viteBin, 'build', '--base=./', '--outDir', outDist], {
   cwd: rootDir,
   stdio: 'inherit',
 });
 
-console.log('Desktop bundle ready at:', outDist);
+console.log('2. Building Web Server static bundle...');
+execFileSync(process.execPath, [viteBin, 'build', '--outDir', outWebDist], {
+  cwd: rootDir,
+  stdio: 'inherit',
+});
+
+console.log('3. Bundling self-contained embedded server-bundle.cjs...');
+execFileSync(
+  process.execPath,
+  [
+    esbuildBin,
+    'server.ts',
+    '--bundle',
+    '--platform=node',
+    '--format=cjs',
+    '--external:vite',
+    `--outfile=${outServerBundle}`,
+  ],
+  {
+    cwd: rootDir,
+    stdio: 'inherit',
+  }
+);
+
+console.log('Unified Windows Desktop + Embedded Local Server bundles ready.');

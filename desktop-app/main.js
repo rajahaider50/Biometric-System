@@ -1,8 +1,11 @@
 const { app, BrowserWindow, session, ipcMain } = require('electron');
+const { spawn } = require('child_process');
+const net = require('net');
 const path = require('path');
 const fs = require('fs');
 
 const configPath = path.join(app.getPath('userData'), 'biovault-desktop-config.json');
+let embeddedServer = null;
 
 function readConfig() {
   try {
@@ -12,7 +15,51 @@ function readConfig() {
   }
 }
 
-function createWindow() {
+function isPortOpen(port) {
+  return new Promise((resolve) => {
+    const sock = net.createConnection({ port, host: '127.0.0.1' });
+    sock.once('connect', () => {
+      sock.destroy();
+      resolve(true);
+    });
+    sock.once('error', () => {
+      resolve(false);
+    });
+  });
+}
+
+async function ensureEmbeddedServerRunning() {
+  const alreadyRunning = await isPortOpen(3000);
+  if (alreadyRunning) {
+    return;
+  }
+
+  const resourcesDir = app.isPackaged ? process.resourcesPath : __dirname;
+  const bundlePath = path.join(resourcesDir, 'server-bundle.cjs');
+  const webDistDir = path.join(resourcesDir, 'web-dist');
+  const vaultFile = path.join(app.getPath('userData'), 'biometric-vault.json');
+
+  if (!fs.existsSync(bundlePath)) {
+    return;
+  }
+
+  embeddedServer = spawn(process.execPath, [bundlePath], {
+    cwd: resourcesDir,
+    env: {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
+      NODE_ENV: 'production',
+      PORT: '3000',
+      BIOVAULT_DIST_DIR: webDistDir,
+      VAULT_FILE_PATH: vaultFile,
+    },
+    stdio: 'ignore',
+  });
+}
+
+async function createWindow() {
+  await ensureEmbeddedServerRunning();
+
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
     if (permission === 'media') {
       callback(true);
@@ -26,7 +73,7 @@ function createWindow() {
     height: 820,
     minWidth: 960,
     minHeight: 680,
-    title: 'BioVault Desktop',
+    title: 'BioVault Biometric System',
     backgroundColor: '#F5F8FA',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -51,6 +98,16 @@ ipcMain.handle('biovault:set-server-url', (_event, url) => {
 });
 
 app.whenReady().then(createWindow);
+app.on('before-quit', () => {
+  if (embeddedServer) {
+    embeddedServer.kill();
+    embeddedServer = null;
+  }
+});
 app.on('window-all-closed', () => {
+  if (embeddedServer) {
+    embeddedServer.kill();
+    embeddedServer = null;
+  }
   if (process.platform !== 'darwin') app.quit();
 });
