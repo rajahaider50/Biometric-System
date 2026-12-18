@@ -107,7 +107,7 @@ export function evaluateDistanceCalibration(
   targetSpanRatio: number,
   sharpnessScore: number
 ): DistanceCalibrationResult {
-  if (!Number.isFinite(currentSpanRatio) || currentSpanRatio <= 0.03 || targetSpanRatio <= 0) {
+  if (!Number.isFinite(currentSpanRatio) || currentSpanRatio <= 0.12 || targetSpanRatio <= 0) {
     return {
       offset: 0,
       displayValue: '--',
@@ -120,8 +120,8 @@ export function evaluateDistanceCalibration(
   const clamped = Math.max(-1, Math.min(1, rawOffset));
   const progressPct = Math.round(((clamped + 1) / 2) * 100);
 
-  if (Math.abs(clamped) <= 0.07) {
-    if (sharpnessScore < 0.25) {
+  if (Math.abs(clamped) <= 0.11) {
+    if (sharpnessScore < 0.18) {
       return {
         offset: Number(clamped.toFixed(2)),
         displayValue: clamped >= 0 ? `+${clamped.toFixed(2)}` : clamped.toFixed(2),
@@ -137,7 +137,7 @@ export function evaluateDistanceCalibration(
     };
   }
 
-  if (clamped > 0.07) {
+  if (clamped > 0.11) {
     return {
       offset: Number(clamped.toFixed(2)),
       displayValue: `+${clamped.toFixed(2)}`,

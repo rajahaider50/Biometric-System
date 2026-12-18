@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { ShieldAlert, X, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, CreditCard, ShieldAlert, X } from 'lucide-react';
 import { apiClient } from '../lib/apiClient.ts';
 import type { Translations } from '../i18n.ts';
+import { PinBoxesInput, PremiumInput } from './PremiumControls.tsx';
 
 interface PinRecoveryModalProps {
   identifier: string;
@@ -48,15 +49,17 @@ export function PinRecoveryModal({ identifier, t, onClose, onSuccess }: PinRecov
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B2E3A]/45 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B2E3A]/50 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pin-recovery-title"
     >
-      <div className="w-full max-w-md bg-white border border-[#E2E9ED] rounded-2xl p-6 space-y-4">
+      <div className="w-full max-w-md bv-card p-6 space-y-5">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-[#0E5A6E]" />
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[#E6F6F8] flex items-center justify-center">
+              <ShieldAlert className="w-5 h-5 text-[#0E5A6E]" />
+            </div>
             <h3 id="pin-recovery-title" className="text-lg font-bold text-[#0B2E3A]">
               {t.resetPinTitle}
             </h3>
@@ -65,84 +68,62 @@ export function PinRecoveryModal({ identifier, t, onClose, onSuccess }: PinRecov
             type="button"
             onClick={onClose}
             aria-label="Close PIN recovery modal"
-            className="p-1.5 rounded-lg text-[#5B7280] hover:bg-[#F5F8FA]"
+            className="p-2 rounded-xl text-[#5B7280] hover:bg-[#F2F6F8]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-xs text-[#5B7280]">
+        <p className="text-xs text-[#5B7280] leading-relaxed">
           Enter the exact 13-digit CNIC registered to <span className="font-semibold text-[#0B2E3A]">{identifier}</span>. Mismatched CNIC attempts are blocked and logged.
         </p>
 
         {error && (
-          <div className="px-3 py-2.5 rounded-xl bg-[#FDF0F0] border border-[#D93F3F]/30 text-xs font-medium text-[#D93F3F]">
+          <div className="px-3.5 py-2.5 rounded-xl bg-[#FDF0F0] border border-[#D93F3F]/30 text-xs font-medium text-[#D93F3F]">
             {error}
           </div>
         )}
 
         {doneMsg && (
-          <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#E8F8F0] border border-[#1E9E6A]/30 text-xs font-medium text-[#1E9E6A]">
+          <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#E8F8F0] border border-[#1E9E6A]/30 text-xs font-medium text-[#1E9E6A]">
             <CheckCircle2 className="w-4 h-4" />
             <span>{doneMsg}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="space-y-1">
-            <label htmlFor="rec-cnic" className="block text-xs font-semibold text-[#0B2E3A]">
-              {t.cnicVerifyLabel}
-            </label>
-            <input
-              id="rec-cnic"
-              type="text"
-              required
-              value={cnic}
-              onChange={(e) => setCnic(formatCnic(e.target.value))}
-              placeholder="35202-1234567-1"
-              className="w-full h-11 px-3.5 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-sm font-mono-num"
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <PremiumInput
+            id="rec-cnic"
+            label={t.cnicVerifyLabel}
+            required
+            mono
+            value={cnic}
+            onChange={(val) => setCnic(formatCnic(val))}
+            placeholder="35202-1234567-1"
+            icon={<CreditCard className="w-4 h-4" />}
+          />
 
-          <div className="space-y-1">
-            <label htmlFor="rec-new-pin" className="block text-xs font-semibold text-[#0B2E3A]">
-              {t.newPinLabel}
-            </label>
-            <input
-              id="rec-new-pin"
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              required
-              value={newPin}
-              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="••••••"
-              className="w-full h-11 px-3.5 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-sm font-mono-num tracking-[0.25em]"
-            />
-          </div>
+          <PinBoxesInput
+            id="rec-new-pin"
+            label={t.newPinLabel}
+            required
+            value={newPin}
+            onChange={setNewPin}
+          />
 
-          <div className="space-y-1">
-            <label htmlFor="rec-confirm-pin" className="block text-xs font-semibold text-[#0B2E3A]">
-              {t.confirmNewPinLabel}
-            </label>
-            <input
-              id="rec-confirm-pin"
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              required
-              value={confirmNewPin}
-              onChange={(e) => setConfirmNewPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="••••••"
-              className="w-full h-11 px-3.5 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-sm font-mono-num tracking-[0.25em]"
-            />
-          </div>
+          <PinBoxesInput
+            id="rec-confirm-pin"
+            label={t.confirmNewPinLabel}
+            required
+            value={confirmNewPin}
+            onChange={setConfirmNewPin}
+          />
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 h-11 rounded-xl border border-[#E2E9ED] text-xs font-semibold text-[#5B7280] hover:bg-[#F5F8FA]"
+              className="px-4 h-11 rounded-xl border border-[#DBE4EA] text-xs font-semibold text-[#5B7280] hover:bg-[#F2F6F8]"
             >
               Cancel
             </button>

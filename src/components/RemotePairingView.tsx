@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import QRCode from 'qrcode';
-import { CheckCircle2, Laptop, RefreshCw, Smartphone, Wifi } from 'lucide-react';
+import { CheckCircle2, KeyRound, Laptop, RefreshCw, Smartphone, UserCheck, Wifi } from 'lucide-react';
 import { apiClient, buildWsUrl } from '../lib/apiClient.ts';
 import type { BiometricModality, SafeUser } from '../server/vaultStore.ts';
 import remotePairImg from '../assets/images/remote_pair_illustration_1797605702419.jpg';
 import type { Lang, Translations } from '../i18n.ts';
 import { FaceScanner } from './FaceScanner.tsx';
 import { FingerScanner } from './FingerScanner.tsx';
+import { PinBoxesInput, PremiumInput } from './PremiumControls.tsx';
 
 interface RemotePairingViewProps {
   lang: Lang;
@@ -17,7 +18,6 @@ interface RemotePairingViewProps {
 export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingViewProps) {
   const [tab, setTab] = useState<'pc' | 'mobile'>('pc');
 
-  // PC Waiter state
   const [pairingCode, setPairingCode] = useState('');
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [wsConnected, setWsConnected] = useState(false);
@@ -25,7 +25,6 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
   const [pcError, setPcError] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
 
-  // Mobile Verifier state
   const [mobileCode, setMobileCode] = useState('');
   const [mobileIdentifier, setMobileIdentifier] = useState('');
   const [mobileModality, setMobileModality] = useState<BiometricModality>('face');
@@ -128,11 +127,11 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 items-center">
-        <div className="space-y-3">
+      <div className="bv-card p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 items-center">
+        <div className="space-y-4">
           <h2 className="text-2xl font-bold text-[#0B2E3A]">{t.remoteTitle}</h2>
           <p className="text-sm text-[#5B7280] leading-relaxed">{t.remoteSubtitle}</p>
-          <div className="flex items-center gap-1 p-1 bg-[#F5F8FA] border border-[#E2E9ED] rounded-xl w-fit">
+          <div className="flex items-center gap-1 p-1 bg-[#F2F6F8] border border-[#DBE4EA] rounded-xl w-fit">
             <button
               type="button"
               onClick={() => setTab('pc')}
@@ -156,7 +155,7 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
           </div>
         </div>
 
-        <div className="rounded-xl overflow-hidden border border-[#E2E9ED] bg-[#F5F8FA] aspect-[4/3]">
+        <div className="rounded-2xl overflow-hidden border border-[#DBE4EA] bg-[#F7FAFC] aspect-[4/3]">
           <img
             src={remotePairImg}
             alt="Wireless pairing between desktop computer and smartphone biometric scanner"
@@ -167,7 +166,7 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
       </div>
 
       {tab === 'pc' && (
-        <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-8">
+        <div className="bv-card p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="space-y-4 max-w-md">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#0E5A6E]">
               <Wifi className="w-4 h-4" />
@@ -180,7 +179,7 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
               Open the BioVault Mobile App (or switch to the Mobile Verifier tab on your phone), enter the 6-digit pairing code below, and verify Face or Finger + PIN.
             </p>
 
-            <div className="p-4 rounded-xl bg-[#F5F8FA] border border-[#E2E9ED] flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-[#F7FAFC] border border-[#DBE4EA] flex items-center justify-between">
               <div>
                 <p className="text-xs text-[#5B7280]">6-Digit Pairing Code</p>
                 <p className="text-3xl font-bold font-mono-num tracking-[0.2em] text-[#0E5A6E]">
@@ -190,16 +189,14 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
               <button
                 type="button"
                 onClick={createNewSession}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E2E9ED] bg-white text-xs font-semibold text-[#0B2E3A] hover:bg-[#E6F6F8]"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#DBE4EA] bg-white text-xs font-semibold text-[#0B2E3A] hover:bg-[#E6F6F8]"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Refresh</span>
               </button>
             </div>
 
-            {pcError && (
-              <p className="text-xs font-medium text-[#D93F3F]">{pcError}</p>
-            )}
+            {pcError && <p className="text-xs font-medium text-[#D93F3F]">{pcError}</p>}
             {pcStatus === 'verified' && (
               <div className="flex items-center gap-2 text-sm font-semibold text-[#1E9E6A]">
                 <CheckCircle2 className="w-4 h-4" />
@@ -208,11 +205,11 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
             )}
           </div>
 
-          <div className="p-4 rounded-2xl border border-[#E2E9ED] bg-white flex flex-col items-center gap-2 shrink-0">
+          <div className="p-4 rounded-2xl border border-[#DBE4EA] bg-white flex flex-col items-center gap-2 shrink-0">
             {qrDataUrl ? (
               <img src={qrDataUrl} alt="Pairing QR Code" className="w-48 h-48" />
             ) : (
-              <div className="w-48 h-48 bg-[#F5F8FA] rounded-xl flex items-center justify-center text-xs text-[#8FA1AB]">
+              <div className="w-48 h-48 bg-[#F2F6F8] rounded-xl flex items-center justify-center text-xs text-[#8FA1AB]">
                 Generating QR...
               </div>
             )}
@@ -222,7 +219,7 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
       )}
 
       {tab === 'mobile' && (
-        <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 sm:p-8 space-y-6">
+        <div className="bv-card p-6 sm:p-8 space-y-6">
           <h3 className="text-xl font-bold text-[#0B2E3A]">Approve Desktop Login From Phone</h3>
 
           {mobileError && (
@@ -239,36 +236,27 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
 
           <form onSubmit={handleMobileApprove} className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label htmlFor="rem-code" className="block text-xs font-semibold text-[#0B2E3A]">
-                  PC Pairing Code
-                </label>
-                <input
-                  id="rem-code"
-                  type="text"
-                  maxLength={6}
-                  required
-                  value={mobileCode}
-                  onChange={(e) => setMobileCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="6-digit code from PC"
-                  className="w-full h-12 px-4 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] text-sm font-mono-num"
-                />
-              </div>
+              <PremiumInput
+                id="rem-code"
+                label="PC Pairing Code"
+                required
+                mono
+                maxLength={6}
+                value={mobileCode}
+                onChange={(v) => setMobileCode(v.replace(/\D/g, '').slice(0, 6))}
+                placeholder="6-digit code from PC"
+                icon={<KeyRound className="w-4 h-4" />}
+              />
 
-              <div className="space-y-1.5">
-                <label htmlFor="rem-id" className="block text-xs font-semibold text-[#0B2E3A]">
-                  Username / Phone / CNIC
-                </label>
-                <input
-                  id="rem-id"
-                  type="text"
-                  required
-                  value={mobileIdentifier}
-                  onChange={(e) => setMobileIdentifier(e.target.value)}
-                  placeholder="ali_raza"
-                  className="w-full h-12 px-4 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] text-sm"
-                />
-              </div>
+              <PremiumInput
+                id="rem-id"
+                label="Username / Phone / CNIC"
+                required
+                value={mobileIdentifier}
+                onChange={setMobileIdentifier}
+                placeholder="ali_raza"
+                icon={<UserCheck className="w-4 h-4" />}
+              />
             </div>
 
             <div className="flex items-center gap-2">
@@ -281,7 +269,7 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
                 className={`px-4 py-2 rounded-xl text-xs font-semibold border ${
                   mobileModality === 'face'
                     ? 'bg-[#E6F6F8] border-[#22B3BF] text-[#0E5A6E]'
-                    : 'bg-white border-[#E2E9ED] text-[#5B7280]'
+                    : 'bg-white border-[#DBE4EA] text-[#5B7280]'
                 }`}
               >
                 Face Verification
@@ -295,7 +283,7 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
                 className={`px-4 py-2 rounded-xl text-xs font-semibold border ${
                   mobileModality === 'finger'
                     ? 'bg-[#E6F6F8] border-[#22B3BF] text-[#0E5A6E]'
-                    : 'bg-white border-[#E2E9ED] text-[#5B7280]'
+                    : 'bg-white border-[#DBE4EA] text-[#5B7280]'
                 }`}
               >
                 Finger Verification
@@ -326,21 +314,14 @@ export function RemotePairingView({ lang, t, onAuthenticated }: RemotePairingVie
               </div>
             )}
 
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="space-y-1.5 w-full sm:w-64">
-                <label htmlFor="rem-pin" className="block text-xs font-semibold text-[#0B2E3A]">
-                  6-Digit Security PIN
-                </label>
-                <input
+            <div className="flex flex-wrap items-end justify-between gap-4 pt-2">
+              <div className="w-full sm:w-80">
+                <PinBoxesInput
                   id="rem-pin"
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={6}
+                  label="6-Digit Security PIN"
                   required
                   value={mobilePin}
-                  onChange={(e) => setMobilePin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="••••••"
-                  className="w-full h-12 px-4 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] text-sm font-mono-num tracking-[0.3em]"
+                  onChange={setMobilePin}
                 />
               </div>
 

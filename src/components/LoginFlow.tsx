@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Fingerprint, KeyRound, ScanFace, Smartphone, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Fingerprint, KeyRound, ScanFace, Smartphone, UserCheck } from 'lucide-react';
 import { apiClient } from '../lib/apiClient.ts';
 import { validatePin } from '../lib/biometricMath.ts';
 import type { BiometricModality, SafeUser } from '../server/vaultStore.ts';
@@ -7,6 +7,7 @@ import type { Lang, Translations } from '../i18n.ts';
 import { FaceScanner } from './FaceScanner.tsx';
 import { FingerScanner } from './FingerScanner.tsx';
 import { PinRecoveryModal } from './PinRecoveryModal.tsx';
+import { PinBoxesInput, PremiumInput } from './PremiumControls.tsx';
 
 interface LoginFlowProps {
   lang: Lang;
@@ -107,39 +108,34 @@ export function LoginFlow({ lang, t, onAuthenticated, onGoRemote }: LoginFlowPro
       {error && (
         <div
           role="alert"
-          className="px-4 py-3 rounded-xl bg-[#FDF0F0] border border-[#D93F3F]/30 text-sm text-[#D93F3F] font-medium"
+          className="px-4 py-3.5 rounded-2xl bg-[#FDF0F0] border border-[#D93F3F]/30 text-sm text-[#D93F3F] font-medium"
         >
           {error}
         </div>
       )}
 
       {stage === 'identify' && (
-        <form onSubmit={handleLookup} className="bg-white border border-[#E2E9ED] rounded-2xl p-6 sm:p-8 space-y-5">
+        <form onSubmit={handleLookup} className="bv-card p-6 sm:p-8 space-y-6">
           <div>
             <h2 className="text-2xl font-bold text-[#0B2E3A]">{t.loginTitle}</h2>
             <p className="text-sm text-[#5B7280] mt-1">{t.loginSubtitle}</p>
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="login-identifier" className="block text-xs font-semibold text-[#0B2E3A]">
-              {t.identifierLabel}
-            </label>
-            <input
-              id="login-identifier"
-              type="text"
-              required
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="ali_raza  /  03001234567  /  35202-1234567-1"
-              className="w-full h-12 px-4 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-sm"
-            />
-          </div>
+          <PremiumInput
+            id="login-identifier"
+            label={t.identifierLabel}
+            required
+            value={identifier}
+            onChange={setIdentifier}
+            placeholder="ali_raza  /  03001234567  /  35202-1234567-1"
+            icon={<UserCheck className="w-4 h-4" />}
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <button
               type="button"
               onClick={onGoRemote}
-              className="inline-flex items-center gap-2 px-4 h-12 rounded-xl border border-[#E2E9ED] text-[#0E5A6E] text-sm font-semibold hover:bg-[#E6F6F8] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 h-12 rounded-xl border border-[#DBE4EA] bg-[#F7FAFC] text-[#0E5A6E] text-sm font-semibold hover:bg-[#E6F6F8] transition-colors whitespace-nowrap"
             >
               <Smartphone className="w-4 h-4" />
               <span>{t.remoteOption}</span>
@@ -148,7 +144,7 @@ export function LoginFlow({ lang, t, onAuthenticated, onGoRemote }: LoginFlowPro
             <button
               type="submit"
               disabled={loading}
-              className="px-6 h-12 rounded-xl bg-[#F47B4C] hover:bg-[#E0683A] text-white text-sm font-semibold transition-colors disabled:opacity-60 whitespace-nowrap"
+              className="px-6 h-12 rounded-xl bg-[#F47B4C] hover:bg-[#E0683A] text-white text-sm font-semibold shadow-sm transition-all active:scale-[0.99] disabled:opacity-60 whitespace-nowrap"
             >
               {loading ? 'Searching...' : t.findAccount}
             </button>
@@ -157,12 +153,13 @@ export function LoginFlow({ lang, t, onAuthenticated, onGoRemote }: LoginFlowPro
       )}
 
       {stage === 'select_method' && account && (
-        <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 sm:p-8 space-y-6">
+        <div className="bv-card p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between border-b border-[#E2E9ED] pb-4">
             <div>
               <p className="text-xs font-medium text-[#5B7280]">Account Located</p>
               <h3 className="text-xl font-bold text-[#0B2E3A]">
-                {account.username} <span className="font-mono-num text-sm font-normal text-[#5B7280]">· {account.maskedCnic}</span>
+                {account.username}{' '}
+                <span className="font-mono-num text-sm font-normal text-[#5B7280]">· {account.maskedCnic}</span>
               </h3>
             </div>
             <button
@@ -181,9 +178,9 @@ export function LoginFlow({ lang, t, onAuthenticated, onGoRemote }: LoginFlowPro
             <button
               type="button"
               onClick={() => handleSelectMethod('face')}
-              className="flex flex-col items-start gap-3 p-5 rounded-2xl border border-[#E2E9ED] bg-[#F5F8FA] hover:bg-[#E6F6F8] hover:border-[#22B3BF] text-left transition-colors"
+              className="flex flex-col items-start gap-3 p-5 rounded-2xl border-[1.5px] border-[#DBE4EA] bg-[#F7FAFC] hover:bg-[#E6F6F8] hover:border-[#22B3BF] text-left transition-all"
             >
-              <div className="w-11 h-11 rounded-xl bg-white border border-[#E2E9ED] flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-white border border-[#DBE4EA] flex items-center justify-center shadow-xs">
                 <ScanFace className="w-6 h-6 text-[#0E5A6E]" />
               </div>
               <div>
@@ -195,14 +192,14 @@ export function LoginFlow({ lang, t, onAuthenticated, onGoRemote }: LoginFlowPro
             <button
               type="button"
               onClick={() => handleSelectMethod('finger')}
-              className="flex flex-col items-start gap-3 p-5 rounded-2xl border border-[#E2E9ED] bg-[#F5F8FA] hover:bg-[#E6F6F8] hover:border-[#22B3BF] text-left transition-colors"
+              className="flex flex-col items-start gap-3 p-5 rounded-2xl border-[1.5px] border-[#DBE4EA] bg-[#F7FAFC] hover:bg-[#E6F6F8] hover:border-[#22B3BF] text-left transition-all"
             >
-              <div className="w-11 h-11 rounded-xl bg-white border border-[#E2E9ED] flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-white border border-[#DBE4EA] flex items-center justify-center shadow-xs">
                 <Fingerprint className="w-6 h-6 text-[#0E5A6E]" />
               </div>
               <div>
                 <p className="text-base font-bold text-[#0B2E3A]">{t.fingerOption}</p>
-                <p className="text-xs text-[#5B7280] mt-1">Calibrate fingers to 0.00 focus lock and verify print.</p>
+                <p className="text-xs text-[#5B7280] mt-1">Calibrate fingers inside guide to 0.00 focus lock with torch.</p>
               </div>
             </button>
           </div>
@@ -251,10 +248,10 @@ export function LoginFlow({ lang, t, onAuthenticated, onGoRemote }: LoginFlowPro
       )}
 
       {stage === 'pin' && account && (
-        <form onSubmit={handlePinSubmit} className="bg-white border border-[#E2E9ED] rounded-2xl p-6 sm:p-8 space-y-5">
+        <form onSubmit={handlePinSubmit} className="bv-card p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between border-b border-[#E2E9ED] pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#E8F8F0] flex items-center justify-center">
+              <div className="w-11 h-11 rounded-xl bg-[#E8F8F0] flex items-center justify-center">
                 <KeyRound className="w-5 h-5 text-[#1E9E6A]" />
               </div>
               <div>
@@ -270,23 +267,14 @@ export function LoginFlow({ lang, t, onAuthenticated, onGoRemote }: LoginFlowPro
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="login-pin" className="block text-xs font-semibold text-[#0B2E3A]">
-              6-Digit Security PIN
-            </label>
-            <input
-              id="login-pin"
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
-              required
-              autoFocus
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="••••••"
-              className="w-full h-14 px-4 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-xl font-mono-num tracking-[0.45em] text-center"
-            />
-          </div>
+          <PinBoxesInput
+            id="login-pin"
+            label="6-Digit Security PIN"
+            required
+            autoFocus
+            value={pin}
+            onChange={setPin}
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <button
@@ -300,7 +288,7 @@ export function LoginFlow({ lang, t, onAuthenticated, onGoRemote }: LoginFlowPro
             <button
               type="submit"
               disabled={loading}
-              className="px-6 h-12 rounded-xl bg-[#F47B4C] hover:bg-[#E0683A] text-white text-sm font-semibold transition-colors disabled:opacity-60 whitespace-nowrap"
+              className="px-6 h-12 rounded-xl bg-[#F47B4C] hover:bg-[#E0683A] text-white text-sm font-semibold shadow-sm transition-all active:scale-[0.99] disabled:opacity-60 whitespace-nowrap"
             >
               {loading ? 'Verifying...' : t.verifyAndUnlock}
             </button>

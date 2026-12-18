@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { CheckCircle2, Server, Wifi, X } from 'lucide-react';
+import { CheckCircle2, Globe, Server, Wifi, X } from 'lucide-react';
 import { apiClient, getSavedServerBaseUrl, saveServerBaseUrl, type HealthResponse } from '../lib/apiClient.ts';
 
 interface ServerSettingsModalProps {
@@ -36,15 +36,17 @@ export function ServerSettingsModal({ onClose, onUpdated }: ServerSettingsModalP
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B2E3A]/45 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B2E3A]/50 backdrop-blur-xs p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="server-settings-title"
     >
-      <div className="w-full max-w-lg bg-white border border-[#E2E9ED] rounded-2xl p-6 space-y-4">
+      <div className="w-full max-w-lg bv-card p-6 space-y-5">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Server className="w-5 h-5 text-[#0E5A6E]" />
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[#E6F6F8] flex items-center justify-center">
+              <Server className="w-5 h-5 text-[#0E5A6E]" />
+            </div>
             <h3 id="server-settings-title" className="text-lg font-bold text-[#0B2E3A]">
               Backend Server Link Settings
             </h3>
@@ -53,13 +55,13 @@ export function ServerSettingsModal({ onClose, onUpdated }: ServerSettingsModalP
             type="button"
             onClick={onClose}
             aria-label="Close server settings"
-            className="p-1.5 rounded-lg text-[#5B7280] hover:bg-[#F5F8FA]"
+            className="p-2 rounded-xl text-[#5B7280] hover:bg-[#F2F6F8]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-xs text-[#5B7280]">
+        <p className="text-xs text-[#5B7280] leading-relaxed">
           Leave blank to use the built-in server on this host, or paste your Termux LAN URL (e.g.{' '}
           <span className="font-mono-num text-[#0B2E3A]">http://192.168.1.15:3000</span>) or Railway URL.
         </p>
@@ -70,19 +72,22 @@ export function ServerSettingsModal({ onClose, onUpdated }: ServerSettingsModalP
               Server Base URL
             </label>
             <div className="flex gap-2">
-              <input
-                id="server-url-input"
-                type="url"
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-                placeholder="http://192.168.1.15:3000 (blank = default)"
-                className="flex-1 h-11 px-3.5 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-sm font-mono-num"
-              />
+              <div className="bv-field-shell flex-1">
+                <Globe className="w-4 h-4 text-[#5B7280] shrink-0" />
+                <input
+                  id="server-url-input"
+                  type="url"
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  placeholder="http://192.168.1.15:3000 (blank = default)"
+                  className="w-full bg-transparent text-sm text-[#0B2E3A] placeholder:text-[#8FA1AB] focus:outline-none font-mono-num"
+                />
+              </div>
               <button
                 type="button"
                 onClick={() => handleTest(urlInput)}
                 disabled={testing}
-                className="px-4 h-11 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] hover:bg-[#E6F6F8] text-xs font-semibold text-[#0E5A6E] whitespace-nowrap"
+                className="px-4 h-12 rounded-xl border border-[#DBE4EA] bg-[#F7FAFC] hover:bg-[#E6F6F8] text-xs font-semibold text-[#0E5A6E] whitespace-nowrap"
               >
                 {testing ? 'Testing...' : 'Test Link'}
               </button>
@@ -90,7 +95,7 @@ export function ServerSettingsModal({ onClose, onUpdated }: ServerSettingsModalP
           </div>
 
           {error && (
-            <div className="px-3 py-2.5 rounded-xl bg-[#FDF0F0] border border-[#D93F3F]/30 text-xs text-[#D93F3F]">
+            <div className="px-3.5 py-2.5 rounded-xl bg-[#FDF0F0] border border-[#D93F3F]/30 text-xs text-[#D93F3F]">
               {error}
             </div>
           )}
@@ -130,7 +135,7 @@ export function ServerSettingsModal({ onClose, onUpdated }: ServerSettingsModalP
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 h-11 rounded-xl border border-[#E2E9ED] text-xs font-semibold text-[#5B7280]"
+                className="px-4 h-11 rounded-xl border border-[#DBE4EA] text-xs font-semibold text-[#5B7280] hover:bg-[#F2F6F8]"
               >
                 Cancel
               </button>

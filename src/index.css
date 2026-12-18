@@ -6,9 +6,9 @@
     --bv-accent: #22b3bf;
     --bv-accent-soft: #e6f6f8;
     --bv-cta: #f47b4c;
-    --bv-bg: #f5f8fa;
+    --bv-bg: #f2f6f8;
     --bv-surface: #ffffff;
-    --bv-border: #e2e9ed;
+    --bv-border: #dce5ea;
     --bv-text: #0b2e3a;
     --bv-muted: #5b7280;
     --bv-success: #1e9e6a;
@@ -48,46 +48,60 @@
   }
 }
 
-@keyframes scanSweep {
-  0% {
-    transform: translateY(-110px);
-    opacity: 0.15;
-  }
-  50% {
-    opacity: 0.85;
-  }
-  100% {
-    transform: translateY(110px);
-    opacity: 0.15;
-  }
+.bv-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(210, 222, 229, 0.9);
+  border-radius: 1.25rem;
+  box-shadow:
+    0 1px 2px rgba(11, 46, 58, 0.04),
+    0 12px 32px -10px rgba(11, 46, 58, 0.07);
 }
 
-@keyframes pulseRing {
+.bv-field-shell {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  height: 3.125rem;
+  padding-inline: 0.875rem;
+  border-radius: 0.875rem;
+  border: 1.5px solid #dbe4e9;
+  background-color: #f7fafc;
+  transition:
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bv-field-shell:focus-within {
+  background-color: #ffffff;
+  border-color: #22b3bf;
+  box-shadow: 0 0 0 4px rgba(34, 179, 191, 0.14);
+}
+
+.bv-vault-gradient {
+  background: linear-gradient(135deg, #082631 0%, #0e5a6e 62%, #13768e 100%);
+}
+
+@keyframes scanSweep {
   0% {
-    transform: scale(0.96);
-    opacity: 0.7;
+    transform: translateY(-96px);
+    opacity: 0.18;
   }
   50% {
-    transform: scale(1.03);
-    opacity: 0.25;
+    opacity: 0.92;
   }
   100% {
-    transform: scale(0.96);
-    opacity: 0.7;
+    transform: translateY(96px);
+    opacity: 0.18;
   }
 }
 
 .animate-scan-sweep {
-  animation: scanSweep 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-
-.animate-pulse-ring {
-  animation: pulseRing 2.2s ease-in-out infinite;
+  animation: scanSweep 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-scan-sweep,
-  .animate-pulse-ring {
+  .animate-scan-sweep {
     animation: none;
   }
 }

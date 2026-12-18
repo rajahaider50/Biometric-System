@@ -13,7 +13,7 @@ export function AppsSetupView() {
   }
 
   const cleanRepo = repoUrl.trim() || 'https://github.com/YOUR_USERNAME/YOUR_REPO.git';
-  const termuxOneLine = `pkg update -y && pkg install -y git nodejs-lts iproute2 && ( [ -d biovault/.git ] && git -C biovault pull || git clone ${cleanRepo} biovault ) && cd biovault && bash scripts/termux-setup.sh`;
+  const termuxOneLine = `rm -rf ~/biovault && pkg update -y && pkg install -y git nodejs-lts iproute2 && git clone ${cleanRepo} ~/biovault && cd ~/biovault && bash scripts/termux-setup.sh`;
   const termuxRestartOnly = `cd ~/biovault && bash scripts/termux-setup.sh`;
   const webHostCommand = `bash scripts/host-website.sh`;
   const desktopBuildCommand = `node desktop-app/build-desktop.mjs`;
@@ -25,7 +25,7 @@ export function AppsSetupView() {
       id: 'termux',
       icon: Terminal,
       title: '1. Termux Single-Command Installer (Clone + Install + Run + LAN Link)',
-      desc: 'Copy and paste this single command into Termux on your Android phone. It updates packages, clones (or pulls) your GitHub repo, runs PASS/FAIL diagnostics, starts the server, and prints your Wi-Fi LAN link (http://192.168.x.x:3000).',
+      desc: 'Copy and paste this single command into Termux on your Android phone. It cleanly clones your repo, fixes peer dependencies, runs PASS/FAIL diagnostics, starts the server, and prints your Wi-Fi LAN link.',
       cmd: termuxOneLine,
       outputPath: 'scripts/termux-setup.sh',
     },
@@ -41,7 +41,7 @@ export function AppsSetupView() {
       id: 'android',
       icon: Smartphone,
       title: '2. Native Android App (Kotlin + Jetpack Compose + CameraX + ML Kit)',
-      desc: 'Push your code to GitHub and open Actions -> Build BioVault Android APK & Windows EXE Installers -> download BioVault-Android-APK.',
+      desc: 'Includes custom BioVault Launcher Icon, auto rear Flashlight during finger scan, Easypaisa-style 4-finger overlay, and 6-box Fintech PIN Pad. Download BioVault-Android-APK from GitHub Actions.',
       cmd: androidBuildCommand,
       outputPath: 'BioVault-Android-APK (.apk)',
     },
@@ -49,7 +49,7 @@ export function AppsSetupView() {
       id: 'desktop',
       icon: Laptop,
       title: '3. Windows Desktop Software (.exe Real NSIS Installer)',
-      desc: 'Self-contained Electron Windows setup with bundled web UI, 5-finger webcam scanner, and Mobile Remote Unlock. Download BioVault-Desktop-Setup.exe from GitHub Actions.',
+      desc: 'Self-contained Electron Windows setup with custom app icon, embedded port 3000 local server, bundled web UI, 5-finger scanner, and Mobile Remote Unlock.',
       cmd: desktopBuildCommand,
       outputPath: 'BioVault-Desktop-Setup.exe',
     },
@@ -57,7 +57,7 @@ export function AppsSetupView() {
       id: 'server-exe',
       icon: Server,
       title: '4. Windows Local Server Runner (.exe Setup)',
-      desc: 'Self-contained Windows server executable that requires zero external Node.js installation on Windows. Bundles Express + WebSocket + Web UI and displays active LAN URLs.',
+      desc: 'Standalone Windows server executable that requires zero external Node.js installation on Windows.',
       cmd: serverExeCommand,
       outputPath: 'BioVault-Local-Server-Setup.exe',
     },
@@ -73,7 +73,7 @@ export function AppsSetupView() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 items-center">
+      <div className="bv-card p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 items-center">
         <div className="space-y-3">
           <h2 className="text-2xl font-bold text-[#0B2E3A]">Multi-Platform Suite & Step-by-Step Setup</h2>
           <p className="text-sm text-[#5B7280] leading-relaxed">
@@ -83,17 +83,19 @@ export function AppsSetupView() {
             <label htmlFor="github-repo-input" className="block text-xs font-semibold text-[#0B2E3A]">
               Your GitHub Repository URL (Auto-updates Termux Command)
             </label>
-            <input
-              id="github-repo-input"
-              type="url"
-              value={repoUrl}
-              onChange={(e) => setRepoUrl(e.target.value)}
-              placeholder="https://github.com/username/biovault.git"
-              className="w-full h-11 px-3.5 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-xs font-mono-num"
-            />
+            <div className="bv-field-shell">
+              <input
+                id="github-repo-input"
+                type="url"
+                value={repoUrl}
+                onChange={(e) => setRepoUrl(e.target.value)}
+                placeholder="https://github.com/username/biovault.git"
+                className="w-full bg-transparent text-xs font-mono-num text-[#0B2E3A] focus:outline-none"
+              />
+            </div>
           </div>
         </div>
-        <div className="rounded-xl overflow-hidden border border-[#E2E9ED] aspect-[16/9]">
+        <div className="rounded-2xl overflow-hidden border border-[#DBE4EA] aspect-[16/9]">
           <img
             src={suitePreviewImg}
             alt="BioVault multi-platform desktop and mobile setup"
@@ -103,8 +105,7 @@ export function AppsSetupView() {
         </div>
       </div>
 
-      {/* Step-by-Step Guide Card */}
-      <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 space-y-3">
+      <div className="bv-card p-6 space-y-3">
         <h3 className="text-base font-bold text-[#0B2E3A]">Step-by-Step Launch Checklist</h3>
         <ol className="list-decimal list-inside space-y-2 text-xs sm:text-sm text-[#5B7280]">
           <li>
@@ -127,7 +128,7 @@ export function AppsSetupView() {
           const Icon = b.icon;
           const isCopied = copiedId === b.id;
           return (
-            <div key={b.id} className="bg-white border border-[#E2E9ED] rounded-2xl p-6 space-y-3">
+            <div key={b.id} className="bv-card p-6 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#E6F6F8] flex items-center justify-center shrink-0">

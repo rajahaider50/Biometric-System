@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Fingerprint, RotateCcw, Smartphone } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Fingerprint,
+  Flashlight,
+  FlashlightOff,
+  RotateCcw,
+  Smartphone,
+  Sun,
+} from 'lucide-react';
 import { analyzeHandFrame } from '../lib/visionEngine.ts';
 import { normalizeVector, type DistanceCalibrationResult } from '../lib/biometricMath.ts';
 import type { FingerSlot, FingerTemplates } from '../server/vaultStore.ts';
@@ -41,6 +50,10 @@ export function FingerScanner({
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchActive, setTorchActive] = useState(false);
+  const [screenLightActive, setScreenLightActive] = useState(true);
+  const [slotAligned, setSlotAligned] = useState<boolean[]>([false, false, false, false]);
   const [calibration, setCalibration] = useState<DistanceCalibrationResult>({
     offset: 0,
     displayValue: '--',
@@ -49,6 +62,26 @@ export function FingerScanner({
   });
 
   const currentSlot = sequence[Math.min(stepIdx, sequence.length - 1)];
+
+  async function applyCameraTorch(stream: MediaStream | null, enable: boolean): Promise<boolean> {
+    if (!stream) return false;
+    const track = stream.getVideoTracks()[0];
+    if (!track) return false;
+    try {
+      const caps = track.getCapabilities?.() as MediaTrackCapabilities & { torch?: boolean };
+      if (caps && caps.torch) {
+        setTorchSupported(true);
+        await track.applyConstraints({
+          advanced: [{ torch: enable } as MediaTrackConstraintSet],
+        });
+        setTorchActive(enable);
+        return true;
+      }
+    } catch {
+      // Torch constraint not supported by this browser/hardware
+    }
+    return false;
+  }
 
   useEffect(() => {
     let active = true;
@@ -59,7 +92,7 @@ export function FingerScanner({
         }
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: deviceProfile === 'mobile' ? 'environment' : 'user',
+            facingMode: deviceProfile === 'mobile' ? { ideal: 'environment' } : 'user',
             width: { ideal: 1280 },
             height: { ideal: 720 },
           },
@@ -74,6 +107,11 @@ export function FingerScanner({
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
           setCameraReady(true);
+          // Automatically enable rear LED flashlight for optical fingerprint verification
+          const torchOk = await applyCameraTorch(stream, true);
+          if (!torchOk) {
+            setScreenLightActive(true);
+          }
         }
       } catch (err) {
         if (active) {
@@ -87,7 +125,9 @@ export function FingerScanner({
     return () => {
       active = false;
       if (streamRef.current) {
-        streamRef.current.getTracks().forEach((tr) => tr.stop());
+        applyCameraTorch(streamRef.current, false).finally(() => {
+          streamRef.current?.getTracks().forEach((tr) => tr.stop());
+        });
       }
     };
   }, [deviceProfile]);
@@ -109,6 +149,7 @@ export function FingerScanner({
 
       const analysis = analyzeHandFrame(video, canvas, frameMode);
       setCalibration(analysis.calibration);
+      setSlotAligned(analysis.slotAligned);
 
       if (analysis.calibration.status === 'locked' && analysis.embedding.length > 0) {
         lockFramesRef.current += 1;
@@ -118,6 +159,7 @@ export function FingerScanner({
 
           if (stepIdx + 1 >= sequence.length) {
             setCompleted(true);
+            applyCameraTorch(streamRef.current, false);
             onComplete({
               templates: { ...collectedRef.current },
               primaryVector: analysis.embedding,
@@ -129,16 +171,25 @@ export function FingerScanner({
       } else {
         lockFramesRef.current = Math.max(0, lockFramesRef.current - 1);
       }
-    }, 180);
+    }, 160);
 
     return () => window.clearInterval(timer);
   }, [cameraReady, completed, currentSlot, stepIdx, sequence.length, onComplete]);
+
+  async function toggleTorch() {
+    if (torchSupported) {
+      await applyCameraTorch(streamRef.current, !torchActive);
+    } else {
+      setScreenLightActive((s) => !s);
+    }
+  }
 
   function handleReset() {
     collectedRef.current = {};
     lockFramesRef.current = 0;
     setStepIdx(0);
     setCompleted(false);
+    applyCameraTorch(streamRef.current, true);
   }
 
   function handleDemoFallback() {
@@ -172,29 +223,85 @@ export function FingerScanner({
             : t.distanceNoHand;
 
   const isGreen = calibration.status === 'locked';
+  const isLeftHand = currentSlot === 'leftFour' || currentSlot === 'leftThumb';
 
   return (
-    <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 space-y-5">
+    <div
+      className={`bv-card p-5 sm:p-6 space-y-5 transition-all ${
+        screenLightActive && !torchActive && !cameraError
+          ? 'ring-4 ring-white shadow-[0_0_48px_rgba(255,255,255,0.95)]'
+          : ''
+      }`}
+    >
+      {/* Header Row with Flashlight Backlight Control */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-semibold text-[#0B2E3A]">{t.fingerStepTitle}</h3>
-          <p className="text-sm text-[#5B7280]">{slotPrompt}</p>
+          <h3 className="text-lg font-bold text-[#0B2E3A]">{t.fingerStepTitle}</h3>
+          <p className="text-sm text-[#5B7280] mt-0.5">{slotPrompt}</p>
         </div>
-        <button
-          type="button"
-          onClick={handleReset}
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border border-[#E2E9ED] text-[#0B2E3A] hover:bg-[#F5F8FA] transition-colors whitespace-nowrap"
-        >
-          <RotateCcw className="w-4 h-4" />
-          <span>Reset</span>
-        </button>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTorch}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap ${
+              torchActive || screenLightActive
+                ? 'bg-[#FFF7E6] border-[#D98E04]/40 text-[#9B6300]'
+                : 'bg-white border-[#DBE4EA] text-[#0B2E3A] hover:bg-[#F2F6F8]'
+            }`}
+          >
+            {torchSupported ? (
+              torchActive ? (
+                <Flashlight className="w-4 h-4 text-[#D98E04]" />
+              ) : (
+                <FlashlightOff className="w-4 h-4 text-[#5B7280]" />
+              )
+            ) : (
+              <Sun className="w-4 h-4 text-[#D98E04]" />
+            )}
+            <span>
+              {torchSupported
+                ? torchActive
+                  ? 'Flashlight On'
+                  : 'Flashlight Off'
+                : screenLightActive
+                  ? 'Fill-Light On'
+                  : 'Fill-Light Off'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleReset}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-[#DBE4EA] bg-white text-[#0B2E3A] hover:bg-[#F2F6F8] transition-colors whitespace-nowrap"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>Reset</span>
+          </button>
+        </div>
       </div>
 
-      {/* Camera + Anatomical Hand Guide + Vertical 0.00 Distance Meter */}
-      <div className="grid grid-cols-1 sm:grid-cols-[1fr_112px] gap-4 items-stretch">
-        <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-[#0B2E3A] border border-[#E2E9ED]">
+      {/* Viewfinder + Easypaisa-Style Guided Anatomical Hand Overlay + Live 0.00 Meter */}
+      <div className="grid grid-cols-1 sm:grid-cols-[1fr_118px] gap-4 items-stretch">
+        <div
+          className={`relative aspect-[4/3] rounded-2xl overflow-hidden bg-[#061A22] border-2 transition-colors ${
+            isGreen
+              ? 'border-[#1E9E6A]'
+              : screenLightActive && !torchActive
+                ? 'border-white'
+                : 'border-[#0E5A6E]/35'
+          }`}
+        >
           <video ref={videoRef} muted playsInline className="w-full h-full object-cover" />
           <canvas ref={canvasRef} className="hidden" />
+
+          {/* Screen Fill-Light optical ring fallback when physical flash unavailable */}
+          {screenLightActive && !torchActive && !cameraError && (
+            <div
+              className="absolute inset-0 pointer-events-none border-[8px] border-white/75 rounded-2xl"
+              aria-hidden="true"
+            />
+          )}
 
           {!cameraError && (
             <svg
@@ -202,55 +309,179 @@ export function FingerScanner({
               className="absolute inset-0 w-full h-full pointer-events-none"
               aria-hidden="true"
             >
-              <rect width="400" height="300" fill="rgba(11,46,58,0.34)" />
+              {/* Dark tactical vignette outside active stencil */}
+              <rect width="400" height="300" fill="rgba(6, 26, 34, 0.44)" />
+
+              {/* Optical Corner Reticle Brackets */}
+              <g
+                stroke={isGreen ? '#1E9E6A' : '#22B3BF'}
+                strokeWidth="3"
+                strokeLinecap="round"
+                fill="none"
+              >
+                <path d="M 38 64 L 38 38 L 68 38" />
+                <path d="M 332 38 L 362 38 L 362 64" />
+                <path d="M 38 236 L 38 262 L 68 262" />
+                <path d="M 332 262 L 362 262 L 362 236" />
+              </g>
+
               {currentSlot === 'rightThumb' || currentSlot === 'leftThumb' ? (
-                <rect
-                  x="152"
-                  y="68"
-                  width="96"
-                  height="164"
-                  rx="48"
-                  fill="none"
-                  stroke={isGreen ? '#1E9E6A' : '#22B3BF'}
-                  strokeWidth="3"
-                  strokeDasharray="8 5"
-                />
+                <g transform={isLeftHand ? 'rotate(-14 200 155)' : 'rotate(14 200 155)'}>
+                  <rect
+                    x="148"
+                    y="62"
+                    width="104"
+                    height="182"
+                    rx="52"
+                    fill={slotAligned[0] ? 'rgba(30,158,106,0.16)' : 'rgba(255,255,255,0.05)'}
+                    stroke={isGreen || slotAligned[0] ? '#1E9E6A' : '#FFFFFF'}
+                    strokeWidth="3"
+                  />
+                  {/* Concentric fingerprint ridge guide in thumb tip */}
+                  <path
+                    d="M 176 116 C 176 94, 224 94, 224 116 M 184 126 C 184 106, 216 106, 216 126 M 192 135 C 192 120, 208 120, 208 135"
+                    fill="none"
+                    stroke={isGreen ? '#1E9E6A' : '#22B3BF'}
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                  <line x1="170" y1="168" x2="230" y2="168" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5" />
+                </g>
               ) : currentSlot === 'fullHand' ? (
-                <g
-                  fill="none"
-                  stroke={isGreen ? '#1E9E6A' : '#22B3BF'}
-                  strokeWidth="2.5"
-                  strokeDasharray="6 4"
-                >
-                  {/* 5-Finger Desktop Full Hand Frame */}
-                  <rect x="92" y="96" width="32" height="96" rx="16" />
-                  <rect x="134" y="48" width="34" height="132" rx="17" />
-                  <rect x="178" y="34" width="36" height="146" rx="18" />
-                  <rect x="224" y="48" width="34" height="132" rx="17" />
-                  <rect x="268" y="76" width="32" height="106" rx="16" />
-                  <rect x="128" y="180" width="144" height="86" rx="28" />
+                <g>
+                  {[
+                    { x: 78, y: 90, w: 36, h: 102, idx: 0 },
+                    { x: 126, y: 46, w: 38, h: 136, idx: 1 },
+                    { x: 178, y: 30, w: 40, h: 150, idx: 2 },
+                    { x: 230, y: 46, w: 38, h: 136, idx: 3 },
+                    { x: 280, y: 74, w: 36, h: 112, idx: 4 },
+                  ].map((f) => {
+                    const active = isGreen || slotAligned[f.idx];
+                    return (
+                      <g key={f.idx}>
+                        <rect
+                          x={f.x}
+                          y={f.y}
+                          width={f.w}
+                          height={f.h}
+                          rx={f.w / 2}
+                          fill={active ? 'rgba(30,158,106,0.18)' : 'rgba(255,255,255,0.06)'}
+                          stroke={active ? '#1E9E6A' : '#FFFFFF'}
+                          strokeWidth="2.5"
+                        />
+                        <path
+                          d={`M ${f.x + 8} ${f.y + 24} Q ${f.x + f.w / 2} ${f.y + 10} ${f.x + f.w - 8} ${f.y + 24}`}
+                          fill="none"
+                          stroke={active ? '#1E9E6A' : '#22B3BF'}
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                        />
+                      </g>
+                    );
+                  })}
+                  <path
+                    d="M 116 196 Q 200 178 284 196 L 268 268 Q 200 280 132 268 Z"
+                    fill="rgba(255,255,255,0.04)"
+                    stroke={isGreen ? '#1E9E6A' : 'rgba(255,255,255,0.75)'}
+                    strokeWidth="2"
+                  />
                 </g>
               ) : (
-                <g
-                  fill="none"
-                  stroke={isGreen ? '#1E9E6A' : '#22B3BF'}
-                  strokeWidth="2.5"
-                  strokeDasharray="6 4"
-                >
-                  {/* 4-Finger Mobile Frame */}
-                  <rect x="108" y="64" width="38" height="142" rx="19" />
-                  <rect x="156" y="42" width="40" height="164" rx="20" />
-                  <rect x="206" y="50" width="40" height="156" rx="20" />
-                  <rect x="256" y="78" width="36" height="128" rx="18" />
+                /* Easypaisa-Style Arched 4-Finger Capture Template (Index, Middle, Ring, Little) */
+                <g transform={isLeftHand ? 'translate(400, 0) scale(-1, 1)' : undefined}>
+                  {[
+                    { x: 102, y: 68, w: 40, h: 138, idx: 0 },
+                    { x: 154, y: 42, w: 42, h: 164, idx: 1 },
+                    { x: 208, y: 50, w: 42, h: 156, idx: 2 },
+                    { x: 262, y: 80, w: 38, h: 126, idx: 3 },
+                  ].map((f) => {
+                    const active = isGreen || slotAligned[f.idx];
+                    return (
+                      <g key={f.idx}>
+                        <rect
+                          x={f.x}
+                          y={f.y}
+                          width={f.w}
+                          height={f.h}
+                          rx={f.w / 2}
+                          fill={active ? 'rgba(30,158,106,0.18)' : 'rgba(255,255,255,0.06)'}
+                          stroke={active ? '#1E9E6A' : '#FFFFFF'}
+                          strokeWidth="2.6"
+                        />
+                        {/* Fingertip whorl ridges */}
+                        <path
+                          d={`M ${f.x + 9} ${f.y + 26} Q ${f.x + f.w / 2} ${f.y + 11} ${f.x + f.w - 9} ${f.y + 26}`}
+                          fill="none"
+                          stroke={active ? '#1E9E6A' : '#22B3BF'}
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d={`M ${f.x + 12} ${f.y + 34} Q ${f.x + f.w / 2} ${f.y + 22} ${f.x + f.w - 12} ${f.y + 34}`}
+                          fill="none"
+                          stroke={active ? '#1E9E6A' : '#22B3BF'}
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                        />
+                        {/* Joint crease line */}
+                        <line
+                          x1={f.x + 9}
+                          y1={f.y + f.h * 0.54}
+                          x2={f.x + f.w - 9}
+                          y2={f.y + f.h * 0.54}
+                          stroke="rgba(255,255,255,0.32)"
+                          strokeWidth="1.4"
+                        />
+                      </g>
+                    );
+                  })}
+                  {/* Curved Palm Base Arch */}
+                  <path
+                    d="M 102 222 Q 200 202 300 226 L 284 268 Q 200 278 116 268 Z"
+                    fill="rgba(255,255,255,0.04)"
+                    stroke={isGreen ? '#1E9E6A' : 'rgba(255,255,255,0.7)'}
+                    strokeWidth="2"
+                  />
                 </g>
+              )}
+
+              {/* Active Laser Scan Line */}
+              {!completed && (
+                <line
+                  x1="60"
+                  y1="150"
+                  x2="340"
+                  y2="150"
+                  stroke={isGreen ? '#1E9E6A' : '#22B3BF'}
+                  strokeWidth="2"
+                  className="animate-scan-sweep"
+                />
               )}
             </svg>
           )}
 
+          {/* Top-Left HUD Chip Inside Camera Frame */}
+          {!cameraError && (
+            <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+              <span className="px-2.5 py-1 rounded-lg bg-[#061A22]/80 backdrop-blur-xs text-[11px] font-semibold text-white border border-white/15">
+                {torchActive ? 'Backlight Flash: ON' : 'Optical Fill-Light: ON'}
+              </span>
+              <span
+                className={`px-2.5 py-1 rounded-lg font-mono-num text-[11px] font-bold border ${
+                  isGreen
+                    ? 'bg-[#1E9E6A]/90 text-white border-[#1E9E6A]'
+                    : 'bg-[#061A22]/80 text-[#E6F6F8] border-white/15'
+                }`}
+              >
+                {calibration.displayValue}
+              </span>
+            </div>
+          )}
+
           {cameraError && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#F5F8FA]">
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#F2F6F8]">
               <AlertTriangle className="w-10 h-10 text-[#D98E04] mb-3" />
-              <p className="text-sm font-semibold text-[#0B2E3A]">Camera Hardware Unavailable</p>
+              <p className="text-sm font-bold text-[#0B2E3A]">Camera Hardware Unavailable</p>
               <p className="text-xs text-[#5B7280] mt-1 max-w-xs">{cameraError}</p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 {onSwitchToRemote && (
@@ -266,7 +497,7 @@ export function FingerScanner({
                 <button
                   type="button"
                   onClick={handleDemoFallback}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-xl border border-[#E2E9ED] bg-white text-[#0B2E3A] hover:bg-[#E6F6F8] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-xl border border-[#DBE4EA] bg-white text-[#0B2E3A] hover:bg-[#E6F6F8] transition-colors"
                 >
                   <Fingerprint className="w-4 h-4 text-[#0E5A6E]" />
                   <span>Capture Demo Sample (No Camera)</span>
@@ -276,36 +507,36 @@ export function FingerScanner({
           )}
         </div>
 
-        {/* Live - / 0.00 / + Distance Calibration Gauge */}
+        {/* Precision Distance Calibration Gauge (+ Close / 0.00 Green / - Far) */}
         <div
-          className="flex sm:flex-col items-center justify-between bg-[#F5F8FA] border border-[#E2E9ED] rounded-2xl p-3 gap-2"
+          className="flex sm:flex-col items-center justify-between bg-[#F7FAFC] border border-[#DBE4EA] rounded-2xl p-3.5 gap-2"
           data-testid="distance-meter"
         >
           <div className="text-center">
-            <span className="block text-[11px] font-semibold text-[#D93F3F] font-mono-num">+ CLOSE</span>
+            <span className="block text-[11px] font-bold text-[#D93F3F] font-mono-num">+ CLOSE</span>
           </div>
 
-          <div className="relative w-full sm:w-5 h-5 sm:h-48 bg-[#E2E9ED] rounded-full overflow-hidden flex items-center justify-center">
-            {/* Green 0.00 Optimal Center Band */}
-            <div className="absolute sm:w-full sm:h-7 w-7 h-full bg-[#1E9E6A]/25 border border-[#1E9E6A]" />
-            {/* Live Indicator Needle */}
+          <div className="relative w-full sm:w-6 h-6 sm:h-48 bg-[#E2E9ED] rounded-full overflow-hidden flex items-center justify-center">
+            {/* Green 0.00 Target Sweet-Spot Band */}
+            <div className="absolute sm:w-full sm:h-8 w-8 h-full bg-[#1E9E6A]/25 border-y sm:border-y border-x-0 border-[#1E9E6A]" />
+            {/* Live Position Bead */}
             <div
-              className={`absolute w-4 h-4 rounded-full border-2 border-white shadow-sm transition-all duration-150 ${
-                isGreen ? 'bg-[#1E9E6A] scale-110' : 'bg-[#F47B4C]'
+              className={`absolute w-4.5 h-4.5 rounded-full border-2 border-white shadow-md transition-all duration-150 ${
+                isGreen ? 'bg-[#1E9E6A] scale-115' : calibration.status === 'too_close' ? 'bg-[#D93F3F]' : 'bg-[#F47B4C]'
               }`}
               style={{
-                bottom: `calc(${calibration.progressPct}% - 8px)`,
+                bottom: `calc(${calibration.progressPct}% - 9px)`,
               }}
             />
           </div>
 
           <div className="text-center">
-            <span className="block text-[11px] font-semibold text-[#D98E04] font-mono-num">- FAR</span>
+            <span className="block text-[11px] font-bold text-[#D98E04] font-mono-num">- FAR</span>
             <span
-              className={`mt-1 inline-block px-2 py-1 rounded-lg font-mono-num text-sm font-bold ${
+              className={`mt-1.5 inline-block px-2.5 py-1 rounded-xl font-mono-num text-sm font-bold ${
                 isGreen
-                  ? 'bg-[#E8F8F0] text-[#1E9E6A]'
-                  : 'bg-white text-[#0B2E3A] border border-[#E2E9ED]'
+                  ? 'bg-[#E8F8F0] text-[#1E9E6A] border border-[#1E9E6A]/40'
+                  : 'bg-white text-[#0B2E3A] border border-[#DBE4EA]'
               }`}
             >
               {calibration.displayValue}
@@ -314,10 +545,10 @@ export function FingerScanner({
         </div>
       </div>
 
-      {/* Sequence Steps + Live Distance Feedback */}
+      {/* Stepper & Live Distance Guidance */}
       <div className="space-y-3">
         <div className="flex items-center justify-between text-sm">
-          <span className={`font-semibold flex items-center gap-2 ${isGreen ? 'text-[#1E9E6A]' : 'text-[#0E5A6E]'}`}>
+          <span className={`font-bold flex items-center gap-2 ${isGreen ? 'text-[#1E9E6A]' : 'text-[#0E5A6E]'}`}>
             {completed ? (
               <>
                 <CheckCircle2 className="w-4 h-4 text-[#1E9E6A]" />
@@ -346,12 +577,12 @@ export function FingerScanner({
             return (
               <div
                 key={slot}
-                className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                className={`px-3 py-2.5 rounded-xl text-xs font-semibold border transition-colors ${
                   done
-                    ? 'bg-[#E8F8F0] border-[#1E9E6A]/30 text-[#1E9E6A]'
+                    ? 'bg-[#E8F8F0] border-[#1E9E6A]/35 text-[#1E9E6A]'
                     : active
                       ? 'bg-[#E6F6F8] border-[#22B3BF] text-[#0E5A6E]'
-                      : 'bg-[#F5F8FA] border-[#E2E9ED] text-[#8FA1AB]'
+                      : 'bg-[#F7FAFC] border-[#DBE4EA] text-[#8FA1AB]'
                 }`}
               >
                 {labelMap[slot]}

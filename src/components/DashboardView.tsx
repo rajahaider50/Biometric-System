@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
+  CreditCard,
   Fingerprint,
   KeyRound,
   Laptop,
@@ -13,6 +14,7 @@ import {
 import { apiClient } from '../lib/apiClient.ts';
 import type { AuditLogEntry, SafeUser } from '../server/vaultStore.ts';
 import type { Translations } from '../i18n.ts';
+import { BioVaultBrandMark, PinBoxesInput, PremiumInput } from './PremiumControls.tsx';
 
 interface DashboardViewProps {
   user: SafeUser;
@@ -26,7 +28,6 @@ export function DashboardView({ user: initialUser, token, t, onLogout }: Dashboa
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Authenticated Change PIN state
   const [currentPin, setCurrentPin] = useState('');
   const [cnic, setCnic] = useState('');
   const [newPin, setNewPin] = useState('');
@@ -96,25 +97,28 @@ export function DashboardView({ user: initialUser, token, t, onLogout }: Dashboa
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      {/* Header Summary Card */}
-      <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#1E9E6A]">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Biometric + 6-Digit PIN Session Active</span>
+      {/* Dark Teal Digital Vault Identity Header Card */}
+      <div className="bv-vault-gradient rounded-2xl p-6 sm:p-8 text-white shadow-lg flex flex-wrap items-center justify-between gap-5">
+        <div className="flex items-start gap-4">
+          <BioVaultBrandMark size={48} />
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#7EE8F0]">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Biometric + 6-Digit PIN Session Active</span>
+            </div>
+            <h2 className="text-2xl font-bold text-white">
+              {t.dashboardTitle}: {user.username}
+            </h2>
+            <p className="text-xs sm:text-sm text-white/80 font-mono-num">
+              {user.phone} · CNIC {user.maskedCnic} {user.email ? `· ${user.email}` : ''}
+            </p>
           </div>
-          <h2 className="text-2xl font-bold text-[#0B2E3A]">
-            {t.dashboardTitle}: {user.username}
-          </h2>
-          <p className="text-sm text-[#5B7280] font-mono-num">
-            {user.phone} · CNIC {user.maskedCnic} {user.email ? `· ${user.email}` : ''}
-          </p>
         </div>
 
         <button
           type="button"
           onClick={onLogout}
-          className="inline-flex items-center gap-2 px-5 h-11 rounded-xl border border-[#E2E9ED] text-sm font-semibold text-[#0B2E3A] hover:bg-[#F5F8FA] transition-colors whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-5 h-11 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-sm font-semibold text-white transition-colors whitespace-nowrap"
         >
           <LogOut className="w-4 h-4" />
           <span>{t.logout}</span>
@@ -128,10 +132,12 @@ export function DashboardView({ user: initialUser, token, t, onLogout }: Dashboa
           return (
             <div
               key={slot.label}
-              className="bg-white border border-[#E2E9ED] rounded-2xl p-4 space-y-2"
+              className="bv-card p-4 space-y-2.5"
             >
               <div className="flex items-center justify-between">
-                <Icon className={`w-5 h-5 ${slot.active ? 'text-[#0E5A6E]' : 'text-[#8FA1AB]'}`} />
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${slot.active ? 'bg-[#E6F6F8]' : 'bg-[#F2F6F8]'}`}>
+                  <Icon className={`w-4.5 h-4.5 ${slot.active ? 'text-[#0E5A6E]' : 'text-[#8FA1AB]'}`} />
+                </div>
                 <span
                   className={`text-xs font-semibold ${
                     slot.active ? 'text-[#1E9E6A]' : 'text-[#8FA1AB]'
@@ -140,7 +146,7 @@ export function DashboardView({ user: initialUser, token, t, onLogout }: Dashboa
                   {slot.active ? 'Enrolled' : 'Not Set'}
                 </span>
               </div>
-              <p className="text-xs font-semibold text-[#0B2E3A]">{slot.label}</p>
+              <p className="text-xs font-bold text-[#0B2E3A]">{slot.label}</p>
             </div>
           );
         })}
@@ -148,18 +154,19 @@ export function DashboardView({ user: initialUser, token, t, onLogout }: Dashboa
 
       {/* Two-column Devices + PIN Management */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Linked Devices */}
-        <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 space-y-4">
+        <div className="bv-card p-6 space-y-4">
           <h3 className="text-base font-bold text-[#0B2E3A]">Linked Platforms & Terminals</h3>
           <div className="divide-y divide-[#E2E9ED]">
             {user.linkedDevices.map((dev) => (
-              <div key={dev.id} className="py-3 flex items-center justify-between gap-3">
+              <div key={dev.id} className="py-3.5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  {dev.platform === 'android' ? (
-                    <Smartphone className="w-5 h-5 text-[#0E5A6E]" />
-                  ) : (
-                    <Laptop className="w-5 h-5 text-[#0E5A6E]" />
-                  )}
+                  <div className="w-10 h-10 rounded-xl bg-[#F2F6F8] flex items-center justify-center">
+                    {dev.platform === 'android' ? (
+                      <Smartphone className="w-5 h-5 text-[#0E5A6E]" />
+                    ) : (
+                      <Laptop className="w-5 h-5 text-[#0E5A6E]" />
+                    )}
+                  </div>
                   <div>
                     <p className="text-sm font-semibold text-[#0B2E3A]">{dev.name}</p>
                     <p className="text-xs text-[#5B7280] uppercase">{dev.platform}</p>
@@ -173,10 +180,11 @@ export function DashboardView({ user: initialUser, token, t, onLogout }: Dashboa
           </div>
         </div>
 
-        {/* Change PIN (Requires CNIC) */}
-        <form onSubmit={handleChangePin} className="bg-white border border-[#E2E9ED] rounded-2xl p-6 space-y-4">
-          <div className="flex items-center gap-2">
-            <KeyRound className="w-5 h-5 text-[#0E5A6E]" />
+        <form onSubmit={handleChangePin} className="bv-card p-6 space-y-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[#E6F6F8] flex items-center justify-center">
+              <KeyRound className="w-4.5 h-4.5 text-[#0E5A6E]" />
+            </div>
             <h3 className="text-base font-bold text-[#0B2E3A]">Change 6-Digit PIN (CNIC Verified)</h3>
           </div>
 
@@ -191,54 +199,43 @@ export function DashboardView({ user: initialUser, token, t, onLogout }: Dashboa
             </p>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
+          <div className="space-y-3.5">
+            <PremiumInput
+              id="dash-cnic"
+              label="Registered CNIC"
+              required
+              mono
+              value={cnic}
+              onChange={(val) => setCnic(formatCnic(val))}
+              placeholder="35202-1234567-1"
+              icon={<CreditCard className="w-4 h-4" />}
+            />
+            <PinBoxesInput
+              id="dash-curr-pin"
+              label="Current 6-Digit PIN"
               required
               value={currentPin}
-              onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="Current 6-digit PIN"
-              aria-label="Current 6-digit PIN"
-              className="h-11 px-3.5 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] text-sm font-mono-num"
+              onChange={setCurrentPin}
             />
-            <input
-              type="text"
-              required
-              value={cnic}
-              onChange={(e) => setCnic(formatCnic(e.target.value))}
-              placeholder="Registered CNIC"
-              aria-label="Registered CNIC"
-              className="h-11 px-3.5 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] text-sm font-mono-num"
-            />
-            <input
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
+            <PinBoxesInput
+              id="dash-new-pin"
+              label="New 6-Digit PIN"
               required
               value={newPin}
-              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="New 6-digit PIN"
-              aria-label="New 6-digit PIN"
-              className="h-11 px-3.5 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] text-sm font-mono-num"
+              onChange={setNewPin}
             />
-            <input
-              type="password"
-              inputMode="numeric"
-              maxLength={6}
+            <PinBoxesInput
+              id="dash-confirm-pin"
+              label="Confirm New PIN"
               required
               value={confirmNewPin}
-              onChange={(e) => setConfirmNewPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="Confirm New PIN"
-              aria-label="Confirm New PIN"
-              className="h-11 px-3.5 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] text-sm font-mono-num"
+              onChange={setConfirmNewPin}
             />
           </div>
 
           <button
             type="submit"
-            className="px-5 h-11 rounded-xl bg-[#0E5A6E] hover:bg-[#0B4757] text-white text-xs font-semibold transition-colors"
+            className="w-full h-11 rounded-xl bg-[#0E5A6E] hover:bg-[#0B4757] text-white text-xs font-semibold transition-colors"
           >
             Update Security PIN
           </button>
@@ -246,10 +243,10 @@ export function DashboardView({ user: initialUser, token, t, onLogout }: Dashboa
       </div>
 
       {/* Security Audit Log Table */}
-      <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 space-y-4">
+      <div className="bv-card p-6 space-y-4">
         <h3 className="text-base font-bold text-[#0B2E3A]">Security & Biometric Audit Trail</h3>
         {loading ? (
-          <div className="h-24 rounded-xl bg-[#F5F8FA] animate-pulse" />
+          <div className="h-24 rounded-xl bg-[#F2F6F8] animate-pulse" />
         ) : logs.length === 0 ? (
           <p className="text-sm text-[#5B7280]">No security events recorded yet.</p>
         ) : (
@@ -266,7 +263,7 @@ export function DashboardView({ user: initialUser, token, t, onLogout }: Dashboa
               </thead>
               <tbody className="divide-y divide-[#E2E9ED]">
                 {logs.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-[#F5F8FA]">
+                  <tr key={entry.id} className="hover:bg-[#F7FAFC]">
                     <td className="py-2.5 pr-4 font-mono-num font-semibold text-[#0B2E3A]">{entry.event}</td>
                     <td className="py-2.5 pr-4 text-[#5B7280]">{entry.detail}</td>
                     <td className="py-2.5 pr-4 uppercase text-[#5B7280]">{entry.platform}</td>

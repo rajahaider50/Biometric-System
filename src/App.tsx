@@ -20,6 +20,7 @@ import { RemotePairingView } from './components/RemotePairingView.tsx';
 import { DashboardView } from './components/DashboardView.tsx';
 import { AppsSetupView } from './components/AppsSetupView.tsx';
 import { ServerSettingsModal } from './components/ServerSettingsModal.tsx';
+import { BioVaultBrandMark } from './components/PremiumControls.tsx';
 
 type ActiveRoute = 'overview' | 'signup' | 'login' | 'remote' | 'suite' | 'dashboard';
 
@@ -84,16 +85,19 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F8FA] text-[#0B2E3A]">
-      {/* Strict 3-Zone Top Navigation Contract */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E2E9ED]">
+    <div className="min-h-screen flex flex-col bg-[#F2F6F8] text-[#0B2E3A]">
+      {/* Strict 3-Zone Top Navigation Contract with Custom Brand Emblem */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#DBE4EA]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           <button
             type="button"
             onClick={() => setRoute('overview')}
-            className="text-xl font-extrabold tracking-tight text-[#0E5A6E] whitespace-nowrap shrink-0 font-display"
+            className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0"
           >
-            {t.brand}
+            <BioVaultBrandMark size={34} />
+            <span className="text-xl font-extrabold tracking-tight text-[#0E5A6E] font-display">
+              {t.brand}
+            </span>
           </button>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#5B7280]" aria-label="Main navigation">
@@ -135,8 +139,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Workspace Utility Toolbar (Language Switcher, Mobile Nav, Active Server Indicator) */}
-      <div className="border-b border-[#E2E9ED] bg-[#F5F8FA]">
+      {/* Workspace Utility Toolbar (Language Switcher, Mobile Nav, Active Server Link) */}
+      <div className="border-b border-[#DBE4EA] bg-[#F2F6F8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex md:hidden flex-wrap items-center gap-1.5 w-full">
             {navItems.map((item) => (
@@ -147,7 +151,7 @@ export default function App() {
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 ${
                   route === item.id
                     ? 'bg-[#0E5A6E] text-white'
-                    : 'bg-white border border-[#E2E9ED] text-[#5B7280]'
+                    : 'bg-white border border-[#DBE4EA] text-[#5B7280]'
                 }`}
               >
                 {item.label}
@@ -167,7 +171,7 @@ export default function App() {
             </span>
           </button>
 
-          <div className="flex items-center gap-1 p-0.5 bg-white border border-[#E2E9ED] rounded-lg">
+          <div className="flex items-center gap-1 p-0.5 bg-white border border-[#DBE4EA] rounded-lg">
             <button
               type="button"
               onClick={() => setLang('en')}
@@ -194,9 +198,8 @@ export default function App() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
         {route === 'overview' && (
           <div className="space-y-10">
-            {/* Hero Split */}
             <section className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-8 items-stretch">
-              <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 sm:p-10 flex flex-col justify-between space-y-6">
+              <div className="bv-card p-6 sm:p-10 flex flex-col justify-between space-y-6">
                 <div className="space-y-4">
                   <div className="text-xs font-medium text-[#5B7280] flex items-center gap-2">
                     <span>Face Liveness</span>
@@ -215,7 +218,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setRoute('signup')}
-                    className="inline-flex items-center gap-2 px-6 h-12 rounded-xl bg-[#F47B4C] hover:bg-[#E0683A] text-white text-sm font-semibold transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-2 px-6 h-12 rounded-xl bg-[#F47B4C] hover:bg-[#E0683A] text-white text-sm font-semibold shadow-sm transition-colors whitespace-nowrap"
                   >
                     <span>{t.heroPrimaryCta}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -223,7 +226,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setRoute('login')}
-                    className="inline-flex items-center gap-2 px-6 h-12 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] hover:bg-[#E6F6F8] text-[#0E5A6E] text-sm font-semibold transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-2 px-6 h-12 rounded-xl border border-[#DBE4EA] bg-[#F7FAFC] hover:bg-[#E6F6F8] text-[#0E5A6E] text-sm font-semibold transition-colors whitespace-nowrap"
                   >
                     <ScanFace className="w-4 h-4" />
                     <span>{t.heroSecondaryCta}</span>
@@ -231,7 +234,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="rounded-2xl overflow-hidden border border-[#E2E9ED] bg-white">
+              <div className="bv-card overflow-hidden">
                 <img
                   src={heroScannerImg}
                   alt="Precision biometric optical scanner hardware"
@@ -243,29 +246,37 @@ export default function App() {
 
             {/* 4-Column Capability Strip */}
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white border border-[#E2E9ED] rounded-2xl p-5 space-y-2">
-                <ScanFace className="w-6 h-6 text-[#0E5A6E]" />
+              <div className="bv-card p-5 space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#E6F6F8] flex items-center justify-center">
+                  <ScanFace className="w-5 h-5 text-[#0E5A6E]" />
+                </div>
                 <h2 className="text-sm font-bold text-[#0B2E3A]">Multi-Pose Face Liveness</h2>
                 <p className="text-xs text-[#5B7280] leading-relaxed">
                   Guided Left, Right, Up, Down, and Blink verification with Urdu & English voice prompts.
                 </p>
               </div>
-              <div className="bg-white border border-[#E2E9ED] rounded-2xl p-5 space-y-2">
-                <Fingerprint className="w-6 h-6 text-[#0E5A6E]" />
-                <h2 className="text-sm font-bold text-[#0B2E3A]">0.00 Distance Meter</h2>
+              <div className="bv-card p-5 space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#E6F6F8] flex items-center justify-center">
+                  <Fingerprint className="w-5 h-5 text-[#0E5A6E]" />
+                </div>
+                <h2 className="text-sm font-bold text-[#0B2E3A]">Backlight + 0.00 Guide</h2>
                 <p className="text-xs text-[#5B7280] leading-relaxed">
-                  Live + / - focus gauge locks green at 0.00 for Right 4, Left 4, Thumbs, and PC 5-finger hand.
+                  Auto-activated torch/fill-light with arched finger stencil and live + / 0.00 / - distance lock.
                 </p>
               </div>
-              <div className="bg-white border border-[#E2E9ED] rounded-2xl p-5 space-y-2">
-                <Lock className="w-6 h-6 text-[#0E5A6E]" />
+              <div className="bv-card p-5 space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#E6F6F8] flex items-center justify-center">
+                  <Lock className="w-5 h-5 text-[#0E5A6E]" />
+                </div>
                 <h2 className="text-sm font-bold text-[#0B2E3A]">CNIC-Locked PIN Recovery</h2>
                 <p className="text-xs text-[#5B7280] leading-relaxed">
-                  6-digit scrypt-hashed PIN gate after biometrics; resetting PIN requires exact registered CNIC.
+                  6-box segmented PIN gate after biometrics; resetting PIN requires exact registered CNIC.
                 </p>
               </div>
-              <div className="bg-white border border-[#E2E9ED] rounded-2xl p-5 space-y-2">
-                <ShieldCheck className="w-6 h-6 text-[#0E5A6E]" />
+              <div className="bv-card p-5 space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#E6F6F8] flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5 text-[#0E5A6E]" />
+                </div>
                 <h2 className="text-sm font-bold text-[#0B2E3A]">Remote PC Unlock</h2>
                 <p className="text-xs text-[#5B7280] leading-relaxed">
                   No webcam on desktop? Pair with your phone via live WebSocket QR/6-digit code.
@@ -275,8 +286,10 @@ export default function App() {
 
             {/* 3-Platform Suite Cards */}
             <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 space-y-3">
-                <Smartphone className="w-6 h-6 text-[#22B3BF]" />
+              <div className="bv-card p-6 space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-[#E6F6F8] flex items-center justify-center">
+                  <Smartphone className="w-5 h-5 text-[#0E5A6E]" />
+                </div>
                 <h3 className="text-lg font-bold text-[#0B2E3A]">{t.suiteAndroidTitle}</h3>
                 <p className="text-sm text-[#5B7280]">{t.suiteAndroidDesc}</p>
                 <button
@@ -288,8 +301,10 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 space-y-3">
-                <Globe className="w-6 h-6 text-[#22B3BF]" />
+              <div className="bv-card p-6 space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-[#E6F6F8] flex items-center justify-center">
+                  <Globe className="w-5 h-5 text-[#0E5A6E]" />
+                </div>
                 <h3 className="text-lg font-bold text-[#0B2E3A]">{t.suiteWebTitle}</h3>
                 <p className="text-sm text-[#5B7280]">{t.suiteWebDesc}</p>
                 <button
@@ -301,8 +316,10 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="bg-white border border-[#E2E9ED] rounded-2xl p-6 space-y-3">
-                <Laptop className="w-6 h-6 text-[#22B3BF]" />
+              <div className="bv-card p-6 space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-[#E6F6F8] flex items-center justify-center">
+                  <Laptop className="w-5 h-5 text-[#0E5A6E]" />
+                </div>
                 <h3 className="text-lg font-bold text-[#0B2E3A]">{t.suiteDesktopTitle}</h3>
                 <p className="text-sm text-[#5B7280]">{t.suiteDesktopDesc}</p>
                 <button
@@ -341,7 +358,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-[#E2E9ED] bg-white py-5">
+      <footer className="border-t border-[#DBE4EA] bg-white py-5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#5B7280]">
           <span>BioVault Cross-Platform Biometric Identity Suite</span>
           <span>Web · Kotlin Jetpack Compose · Windows Electron · Termux Local Server</span>

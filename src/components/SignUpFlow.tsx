@@ -1,11 +1,25 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, CheckCircle2, Eye, EyeOff, Laptop, ShieldCheck, Smartphone } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  CreditCard,
+  Eye,
+  EyeOff,
+  Laptop,
+  Lock,
+  Mail,
+  Phone,
+  ShieldCheck,
+  Smartphone,
+  User,
+} from 'lucide-react';
 import { apiClient } from '../lib/apiClient.ts';
 import { normalizeCnic, normalizePhone, validatePin, validateUsername } from '../lib/biometricMath.ts';
 import type { FingerTemplates, SafeUser } from '../server/vaultStore.ts';
 import type { Lang, Translations } from '../i18n.ts';
 import { FaceScanner } from './FaceScanner.tsx';
 import { FingerScanner } from './FingerScanner.tsx';
+import { PinBoxesInput, PremiumInput } from './PremiumControls.tsx';
 
 interface SignUpFlowProps {
   lang: Lang;
@@ -116,7 +130,7 @@ export function SignUpFlow({ lang, t, onAuthenticated }: SignUpFlowProps) {
       {/* Progress Steps */}
       <div className="grid grid-cols-3 gap-3">
         {[
-          { key: 'info', label: '01. Account Info & PIN' },
+          { key: 'info', label: '01. Identity & PIN' },
           { key: 'face', label: '02. Face Liveness' },
           { key: 'finger', label: '03. Finger 0.00 Scan' },
         ].map((item, idx) => {
@@ -128,12 +142,12 @@ export function SignUpFlow({ lang, t, onAuthenticated }: SignUpFlowProps) {
           return (
             <div
               key={item.key}
-              className={`flex items-center gap-2 px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold ${
+              className={`flex items-center gap-2 px-4 py-3.5 rounded-2xl border text-xs sm:text-sm font-semibold transition-colors ${
                 passed
-                  ? 'bg-[#E8F8F0] border-[#1E9E6A]/30 text-[#1E9E6A]'
+                  ? 'bg-[#E8F8F0] border-[#1E9E6A]/35 text-[#1E9E6A]'
                   : active
-                    ? 'bg-[#E6F6F8] border-[#22B3BF] text-[#0E5A6E]'
-                    : 'bg-white border-[#E2E9ED] text-[#8FA1AB]'
+                    ? 'bg-white border-[#22B3BF] text-[#0E5A6E] shadow-xs'
+                    : 'bg-white/70 border-[#DBE4EA] text-[#8FA1AB]'
               }`}
             >
               {passed ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <span className="font-mono-num">{idx + 1}.</span>}
@@ -146,20 +160,20 @@ export function SignUpFlow({ lang, t, onAuthenticated }: SignUpFlowProps) {
       {error && (
         <div
           role="alert"
-          className="px-4 py-3 rounded-xl bg-[#FDF0F0] border border-[#D93F3F]/30 text-sm text-[#D93F3F] font-medium"
+          className="px-4 py-3.5 rounded-2xl bg-[#FDF0F0] border border-[#D93F3F]/30 text-sm text-[#D93F3F] font-medium"
         >
           {error}
         </div>
       )}
 
       {step === 'info' && (
-        <form onSubmit={handleInfoSubmit} className="bg-white border border-[#E2E9ED] rounded-2xl p-6 sm:p-8 space-y-6">
+        <form onSubmit={handleInfoSubmit} className="bv-card p-6 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E9ED] pb-5">
             <div>
               <h2 className="text-2xl font-bold text-[#0B2E3A]">{t.signUpTitle}</h2>
               <p className="text-sm text-[#5B7280] mt-1">{t.signUpSubtitle}</p>
             </div>
-            <div className="flex items-center gap-1 p-1 bg-[#F5F8FA] border border-[#E2E9ED] rounded-xl">
+            <div className="flex items-center gap-1 p-1 bg-[#F2F6F8] border border-[#DBE4EA] rounded-xl">
               <button
                 type="button"
                 onClick={() => setDeviceProfile('mobile')}
@@ -183,134 +197,98 @@ export function SignUpFlow({ lang, t, onAuthenticated }: SignUpFlowProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label htmlFor="su-username" className="block text-xs font-semibold text-[#0B2E3A]">
-                {t.usernameLabel} *
-              </label>
-              <input
-                id="su-username"
-                type="text"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="ali_raza"
-                className="w-full h-12 px-4 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-sm"
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <PremiumInput
+              id="su-username"
+              label={t.usernameLabel}
+              required
+              value={username}
+              onChange={setUsername}
+              placeholder="ali_raza"
+              icon={<User className="w-4 h-4" />}
+            />
+
+            <PremiumInput
+              id="su-phone"
+              label={t.phoneLabel}
+              type="tel"
+              required
+              mono
+              value={phone}
+              onChange={setPhone}
+              placeholder="03001234567"
+              icon={<Phone className="w-4 h-4" />}
+            />
+
+            <PremiumInput
+              id="su-cnic"
+              label={t.cnicLabel}
+              required
+              mono
+              value={cnic}
+              onChange={(val) => setCnic(formatCnicInput(val))}
+              placeholder="35202-1234567-1"
+              icon={<CreditCard className="w-4 h-4" />}
+            />
+
+            <PremiumInput
+              id="su-email"
+              label={t.emailLabel}
+              type="email"
+              value={email}
+              onChange={setEmail}
+              placeholder="name@domain.com"
+              icon={<Mail className="w-4 h-4" />}
+            />
+
+            <div className="md:col-span-2">
+              <PremiumInput
+                id="su-password"
+                label={t.passwordLabel}
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={setPassword}
+                placeholder="Optional backup recovery password"
+                icon={<Lock className="w-4 h-4" />}
+                trailing={
+                  <button
+                    type="button"
+                    aria-label="Toggle password visibility"
+                    onClick={() => setShowPassword((s) => !s)}
+                    className="text-[#5B7280] hover:text-[#0E5A6E] p-1"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                }
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="su-phone" className="block text-xs font-semibold text-[#0B2E3A]">
-                {t.phoneLabel} *
-              </label>
-              <input
-                id="su-phone"
-                type="tel"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="03001234567"
-                className="w-full h-12 px-4 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-sm font-mono-num"
-              />
-            </div>
+            <PinBoxesInput
+              id="su-pin"
+              label={t.pinLabel}
+              required
+              value={pin}
+              onChange={setPin}
+            />
 
-            <div className="space-y-1.5">
-              <label htmlFor="su-cnic" className="block text-xs font-semibold text-[#0B2E3A]">
-                {t.cnicLabel} *
-              </label>
-              <input
-                id="su-cnic"
-                type="text"
-                required
-                value={cnic}
-                onChange={(e) => setCnic(formatCnicInput(e.target.value))}
-                placeholder="35202-1234567-1"
-                className="w-full h-12 px-4 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-sm font-mono-num"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="su-email" className="block text-xs font-semibold text-[#0B2E3A]">
-                {t.emailLabel}
-              </label>
-              <input
-                id="su-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@domain.com"
-                className="w-full h-12 px-4 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-sm"
-              />
-            </div>
-
-            <div className="space-y-1.5 md:col-span-2">
-              <label htmlFor="su-password" className="block text-xs font-semibold text-[#0B2E3A]">
-                {t.passwordLabel}
-              </label>
-              <div className="relative">
-                <input
-                  id="su-password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Optional backup password"
-                  className="w-full h-12 px-4 pr-12 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-sm"
-                />
-                <button
-                  type="button"
-                  aria-label="Toggle password visibility"
-                  onClick={() => setShowPassword((s) => !s)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5B7280] p-1"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="su-pin" className="block text-xs font-semibold text-[#0B2E3A]">
-                {t.pinLabel} *
-              </label>
-              <input
-                id="su-pin"
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                required
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="6 digits"
-                className="w-full h-12 px-4 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-sm font-mono-num tracking-[0.25em]"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="su-confirm-pin" className="block text-xs font-semibold text-[#0B2E3A]">
-                {t.confirmPinLabel} *
-              </label>
-              <input
-                id="su-confirm-pin"
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                required
-                value={confirmPin}
-                onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="Repeat 6 digits"
-                className="w-full h-12 px-4 rounded-xl border border-[#E2E9ED] bg-[#F5F8FA] focus:bg-white focus:border-[#22B3BF] focus:outline-none text-sm font-mono-num tracking-[0.25em]"
-              />
-            </div>
+            <PinBoxesInput
+              id="su-confirm-pin"
+              label={t.confirmPinLabel}
+              required
+              value={confirmPin}
+              onChange={setConfirmPin}
+            />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#E2E9ED]">
             <div className="flex items-center gap-2 text-xs text-[#5B7280]">
               <ShieldCheck className="w-4 h-4 text-[#0E5A6E]" />
-              <span>CNIC is masked in UI and verified via cryptographic hash.</span>
+              <span>CNIC is masked in UI and protected via salted scrypt + HMAC hashes.</span>
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 px-6 h-12 rounded-xl bg-[#F47B4C] hover:bg-[#E0683A] text-white text-sm font-semibold transition-colors disabled:opacity-60 whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-6 h-12 rounded-xl bg-[#F47B4C] hover:bg-[#E0683A] text-white text-sm font-semibold shadow-sm transition-all active:scale-[0.99] disabled:opacity-60 whitespace-nowrap"
             >
               <span>{loading ? 'Validating...' : t.continueToBiometrics}</span>
               <ArrowRight className="w-4 h-4" />
@@ -334,9 +312,9 @@ export function SignUpFlow({ lang, t, onAuthenticated }: SignUpFlowProps) {
       )}
 
       {step === 'submitting' && (
-        <div className="bg-white border border-[#E2E9ED] rounded-2xl p-10 text-center space-y-3">
+        <div className="bv-card p-10 text-center space-y-3">
           <div className="w-10 h-10 mx-auto rounded-full border-3 border-[#22B3BF] border-t-transparent animate-spin" />
-          <p className="text-base font-semibold text-[#0B2E3A]">Encrypting & Storing Biometric Vault...</p>
+          <p className="text-base font-bold text-[#0B2E3A]">Encrypting & Storing Biometric Vault...</p>
           <p className="text-sm text-[#5B7280]">Hashing 6-digit PIN and registering identity templates.</p>
         </div>
       )}

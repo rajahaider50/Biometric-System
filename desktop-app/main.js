@@ -74,7 +74,8 @@ async function createWindow() {
     minWidth: 960,
     minHeight: 680,
     title: 'BioVault Biometric System',
-    backgroundColor: '#F5F8FA',
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    backgroundColor: '#F2F6F8',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

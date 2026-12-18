@@ -51,7 +51,9 @@ jobs:
 
       - name: Build & Smoke-Test Windows Desktop + Embedded Server
         working-directory: desktop-app
+        shell: pwsh
         run: |
+          if (!(Test-Path "build\icon.ico")) { throw "Missing desktop-app\build\icon.ico" }
           npm install --legacy-peer-deps --no-audit --no-fund
           npm run prepare:dist
           $env:NODE_ENV = "production"
@@ -59,7 +61,7 @@ jobs:
           $env:BIOVAULT_DIST_DIR = (Resolve-Path "web-dist").Path
           $env:VAULT_FILE_PATH = "$env:TEMP\bv-ci-smoke.json"
           $proc = Start-Process -FilePath "node" -ArgumentList "server-bundle.cjs" -PassThru -NoNewWindow
-          Start-Sleep -Seconds 2
+          Start-Sleep -Seconds 3
           try {
             $health = Invoke-RestMethod -Uri "http://127.0.0.1:3099/api/health" -Method Get
             if (-not $health.ok) { throw "Health endpoint returned ok=false" }
@@ -73,7 +75,9 @@ jobs:
 
       - name: Build Standalone Windows Local Server Setup (.exe)
         working-directory: desktop-server
+        shell: pwsh
         run: |
+          if (!(Test-Path "build\icon.ico")) { throw "Missing desktop-server\build\icon.ico" }
           npm install --legacy-peer-deps --no-audit --no-fund
           npm run build:exe
           if (!(Test-Path "release\BioVault-Local-Server-Setup.exe")) { throw "Missing BioVault-Local-Server-Setup.exe" }
