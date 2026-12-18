@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
-  "requestFramePermissions": [],
+  "name": "BioVault Multi-Platform Biometric Suite",
+  "description": "Cross-platform Face and Finger/Hand biometric authentication platform for Chrome Web, Native Android (Kotlin + Jetpack Compose), Windows Desktop (.exe), and Termux local server.",
+  "requestFramePermissions": ["camera", "microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
