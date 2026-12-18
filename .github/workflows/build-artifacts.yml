@@ -53,7 +53,7 @@ jobs:
         working-directory: desktop-app
         shell: pwsh
         run: |
-          if (!(Test-Path "build\icon.ico")) { throw "Missing desktop-app\build\icon.ico" }
+          if (!(Test-Path "assets\icon.ico")) { throw "Missing desktop-app\assets\icon.ico" }
           npm install --legacy-peer-deps --no-audit --no-fund
           npm run prepare:dist
           $env:NODE_ENV = "production"
@@ -77,7 +77,7 @@ jobs:
         working-directory: desktop-server
         shell: pwsh
         run: |
-          if (!(Test-Path "build\icon.ico")) { throw "Missing desktop-server\build\icon.ico" }
+          if (!(Test-Path "assets\icon.ico")) { throw "Missing desktop-server\assets\icon.ico" }
           npm install --legacy-peer-deps --no-audit --no-fund
           npm run build:exe
           if (!(Test-Path "release\BioVault-Local-Server-Setup.exe")) { throw "Missing BioVault-Local-Server-Setup.exe" }

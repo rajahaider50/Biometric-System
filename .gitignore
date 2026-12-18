@@ -1,7 +1,5 @@
 node_modules/
 /build/
-!desktop-app/build/
-!desktop-server/build/
 dist/
 web-dist/
 release/

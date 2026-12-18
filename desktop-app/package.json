@@ -18,7 +18,7 @@
       "main.js",
       "preload.js",
       "dist/**/*",
-      "build/**/*"
+      "assets/**/*"
     ],
     "extraResources": [
       {
@@ -34,7 +34,7 @@
       "output": "release"
     },
     "win": {
-      "icon": "build/icon.ico",
+      "icon": "assets/icon.ico",
       "signAndEditExecutable": false,
       "target": [
         {
@@ -44,9 +44,9 @@
       ]
     },
     "nsis": {
-      "installerIcon": "build/icon.ico",
-      "uninstallerIcon": "build/icon.ico",
-      "installerHeaderIcon": "build/icon.ico",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,

@@ -25,7 +25,7 @@ function createServerControlWindow() {
     width: 760,
     height: 580,
     title: 'BioVault Local Server Control',
-    icon: path.join(__dirname, 'build', 'icon.png'),
+    icon: path.join(__dirname, 'assets', 'icon.png'),
     backgroundColor: '#F2F6F8',
     webPreferences: {
       contextIsolation: true,

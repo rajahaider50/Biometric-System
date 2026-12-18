@@ -9,9 +9,21 @@ const outDist = path.join(__dirname, 'dist');
 const outBundle = path.join(__dirname, 'server-bundle.cjs');
 const viteBin = path.join(rootDir, 'node_modules', 'vite', 'bin', 'vite.js');
 const esbuildBin = path.join(rootDir, 'node_modules', 'esbuild', 'bin', 'esbuild');
+const assetsDir = path.join(__dirname, 'assets');
+const iconPng = path.join(assetsDir, 'icon.png');
+const iconIco = path.join(assetsDir, 'icon.ico');
+const rootIconPng = path.join(rootDir, 'public', 'icon-512.png');
 
 if (!fs.existsSync(viteBin) || !fs.existsSync(esbuildBin)) {
   throw new Error('Missing vite or esbuild in root node_modules. Run npm install in repo root first.');
+}
+
+fs.mkdirSync(assetsDir, { recursive: true });
+if (!fs.existsSync(iconPng) && fs.existsSync(rootIconPng)) {
+  fs.copyFileSync(rootIconPng, iconPng);
+}
+if (!fs.existsSync(iconIco)) {
+  throw new Error(`Missing Windows server icon at ${iconIco}`);
 }
 
 if (fs.existsSync(outDist)) {
